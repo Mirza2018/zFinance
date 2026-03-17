@@ -139,7 +139,7 @@ const ManageQuiz = () => {
             </PopoverContent>
           </Popover>
         </div>
-        <Button onClick={openAdd} className="gap-2"><Plus size={18} /> Add Quiz</Button>
+        <Button onClick={openAdd} className="gap-2 rounded-full"><Plus size={18} /> Add Quiz</Button>
       </div>
 
       <div className="bg-card rounded-xl border border-border">

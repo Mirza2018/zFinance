@@ -5,7 +5,7 @@ interface AuthLayoutProps {
 
 const AuthLayout = ({ illustration, children }: AuthLayoutProps) => {
   return (
-    <div className="min-h-screen flex">
+    <div className="min-h-screen flex max-w-7xl mx-auto">
       <div className="hidden lg:flex lg:w-1/2 items-center justify-center bg-muted/30 p-12">
         <img src={illustration} alt="Auth illustration" className="max-w-md w-full h-auto object-contain" />
       </div>
