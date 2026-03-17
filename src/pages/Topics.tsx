@@ -78,7 +78,14 @@ export default function Topics() {
     <div>
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-2xl font-bold text-foreground">Topics</h1>
-        <Button onClick={() => { setFormTitle(""); setFormLessons(""); setAddOpen(true); }} className="gap-2 rounded-full px-6">
+        <Button
+          onClick={() => {
+            setFormTitle("");
+            setFormLessons("");
+            setAddOpen(true);
+          }}
+          className="gap-2 rounded-full px-6"
+        >
           <Plus size={18} /> Add Topic
         </Button>
       </div>
@@ -98,19 +105,32 @@ export default function Topics() {
           <TableBody>
             {topics.map((topic) => (
               <TableRow key={topic.id}>
-                <TableCell className="text-muted-foreground">{topic.serial}</TableCell>
+                <TableCell className="text-muted-foreground">
+                  {topic.serial}
+                </TableCell>
                 <TableCell className="font-medium">{topic.title}</TableCell>
                 <TableCell className="text-2xl">{topic.icon}</TableCell>
                 <TableCell>{topic.totalLessons} lessons</TableCell>
-                <TableCell className="text-muted-foreground">{topic.dateTime}</TableCell>
+                <TableCell className="text-muted-foreground">
+                  {topic.dateTime}
+                </TableCell>
                 <TableCell className="text-right">
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" size="icon"><MoreVertical size={18} /></Button>
+                      <Button variant="ghost" size="icon">
+                        <MoreVertical size={18} />
+                      </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
-                      <DropdownMenuItem onClick={() => openEdit(topic)}>Edit</DropdownMenuItem>
-                      <DropdownMenuItem className="text-destructive" onClick={() => handleDelete(topic.id)}>Delete</DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => openEdit(topic)}>
+                        Edit
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        className="text-destructive"
+                        onClick={() => handleDelete(topic.id)}
+                      >
+                        Delete
+                      </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
                 </TableCell>
@@ -129,17 +149,42 @@ export default function Topics() {
           <div className="space-y-4 pt-2">
             <div>
               <Label className="font-semibold">Title</Label>
-              <Input placeholder="Enter Title" value={formTitle} onChange={(e) => setFormTitle(e.target.value)} className="mt-1 border-0 border-b border-border rounded-none px-0 focus-visible:ring-0 shadow-none" />
+              <Input
+                placeholder="Enter Title"
+                value={formTitle}
+                onChange={(e) => setFormTitle(e.target.value)}
+                className="mt-1 border-0 border-b border-border rounded-none px-0 focus-visible:ring-0 shadow-none"
+              />
             </div>
             <div>
               <Label className="font-semibold">Total Lessons</Label>
-              <Input placeholder="Enter Lesson Number" value={formLessons} onChange={(e) => setFormLessons(e.target.value)} className="mt-1 border-0 border-b border-border rounded-none px-0 focus-visible:ring-0 shadow-none" />
+              <Input
+                placeholder="Enter Lesson Number"
+                value={formLessons}
+                onChange={(e) => setFormLessons(e.target.value)}
+                className="mt-1 border-0 border-b border-border rounded-none px-0 focus-visible:ring-0 shadow-none"
+              />
             </div>
-            <div className="border-2 border-dashed border-primary/40 rounded-lg p-8 flex flex-col items-center justify-center gap-2 cursor-pointer hover:bg-muted/50 transition-colors">
+            {/* <div className="border-2 border-dashed border-primary/40 rounded-lg p-8 flex flex-col items-center justify-center gap-2 cursor-pointer hover:bg-muted/50 transition-colors">
               <Upload size={32} className="text-muted-foreground" />
               <p className="text-sm text-muted-foreground">Drop your Icon here</p>
+            </div> */}
+            <div>
+              <input id="fileUpload" type="file" className="hidden" />
+
+              <label
+                htmlFor="fileUpload"
+                className="border-2 border-dashed border-primary/40 rounded-lg p-6 flex flex-col items-center justify-center gap-2 cursor-pointer hover:bg-muted/50 transition-colors mb-4"
+              >
+                <Upload size={28} className="text-muted-foreground" />
+                <p className="text-sm text-muted-foreground">
+                  Drop your Icon here
+                </p>
+              </label>
             </div>
-            <Button onClick={handleAdd} className="w-full rounded-full">Add</Button>
+            <Button onClick={handleAdd} className="w-full rounded-full">
+              Add
+            </Button>
           </div>
         </DialogContent>
       </Dialog>
@@ -153,22 +198,43 @@ export default function Topics() {
           <div className="space-y-4 pt-2">
             <div>
               <Label className="font-semibold">Title</Label>
-              <Input value={formTitle} onChange={(e) => setFormTitle(e.target.value)} className="mt-1 border-0 border-b border-border rounded-none px-0 focus-visible:ring-0 shadow-none" />
+              <Input
+                value={formTitle}
+                onChange={(e) => setFormTitle(e.target.value)}
+                className="mt-1 border-0 border-b border-border rounded-none px-0 focus-visible:ring-0 shadow-none"
+              />
             </div>
             <div>
               <Label className="font-semibold">Total Lessons</Label>
-              <p className="text-sm text-muted-foreground mt-1">{formLessons} Lessons</p>
+              <p className="text-sm text-muted-foreground mt-1">
+                {formLessons} Lessons
+              </p>
             </div>
-            <div className="border-2 border-dashed border-primary/40 rounded-lg p-8 flex flex-col items-center justify-center gap-2 cursor-pointer hover:bg-muted/50 transition-colors">
-              <Upload size={32} className="text-muted-foreground" />
-              <p className="text-sm text-muted-foreground">Drop your Icon here</p>
+            <div>
+              <input id="fileUpload" type="file" className="hidden" />
+
+              <label
+                htmlFor="fileUpload"
+                className="border-2 border-dashed border-primary/40 rounded-lg p-6 flex flex-col items-center justify-center gap-2 cursor-pointer hover:bg-muted/50 transition-colors mb-4"
+              >
+                <Upload size={28} className="text-muted-foreground" />
+                <p className="text-sm text-muted-foreground">
+                  Drop your Icon here
+                </p>
+              </label>
             </div>
-            <Button onClick={handleEdit} className="w-full rounded-full">Save Change</Button>
+            <Button onClick={handleEdit} className="w-full rounded-full">
+              Save Change
+            </Button>
           </div>
         </DialogContent>
       </Dialog>
 
-      <DeleteConfirmDialog open={deleteOpen} onOpenChange={setDeleteOpen} onConfirm={confirmDelete} />
+      <DeleteConfirmDialog
+        open={deleteOpen}
+        onOpenChange={setDeleteOpen}
+        onConfirm={confirmDelete}
+      />
     </div>
   );
 }
