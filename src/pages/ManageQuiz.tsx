@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 
-const topics = ["Budgeting", "Saving", "Investment"];
+const topics = ["BUDGET & CONTROL", "SAVING", "MONEY & MINDSET"];
 const lessons = ["Lesson 1", "Lesson 2", "Lesson 3", "Lesson 4"];
 const accessOptions = ["Free", "Premium", "Deluxe"];
 
@@ -31,12 +31,12 @@ interface Quiz {
 }
 
 const initialQuizzes: Quiz[] = [
-  { id: "#L001", topic: "Budgeting", linkedLesson: "Lesson 1", screens: 1, access: "Free", title: "Which of the following is the BEST way to track?", options: ["Rely on memory at the end of the month", "Keep a daily record of all income and spending", "Only track big expenses like rent or bills", "Track expenses once every 3 months"], correctAnswer: "B. Keep a daily record of all income and spending" },
-  { id: "#L002", topic: "Budgeting", linkedLesson: "Lesson 2", screens: 4, access: "Free", title: "What is a budget?", options: ["A plan for spending", "A savings account", "A type of investment", "A loan"], correctAnswer: "A. A plan for spending" },
-  { id: "#L003", topic: "Budgeting", linkedLesson: "Lesson 3", screens: 5, access: "Free", title: "What is the 50/30/20 rule?", options: ["50% needs, 30% wants, 20% savings", "50% savings, 30% needs, 20% wants", "50% wants, 30% savings, 20% needs", "None of the above"], correctAnswer: "A. 50% needs, 30% wants, 20% savings" },
-  { id: "#L004", topic: "Budgeting", linkedLesson: "Lesson 4", screens: 6, access: "Free", title: "Why is budgeting important?", options: ["To track spending", "To save money", "To reduce debt", "All of the above"], correctAnswer: "D. All of the above" },
-  { id: "#L005", topic: "Budgeting", linkedLesson: "Lesson 5", screens: 6, access: "Premium", title: "What is zero-based budgeting?", options: ["Every dollar has a job", "Start from zero savings", "No spending allowed", "Budget resets monthly"], correctAnswer: "A. Every dollar has a job" },
-  { id: "#L006", topic: "Budgeting", linkedLesson: "Lesson 6", screens: 6, access: "Premium", title: "What is an emergency fund?", options: ["3-6 months of expenses", "A credit card", "A retirement fund", "Insurance"], correctAnswer: "A. 3-6 months of expenses" },
+  { id: "#L001", topic: "BUDGET & CONTROL", linkedLesson: "Lesson 1", screens: 1, access: "Free", title: "Which of the following is the BEST way to track?", options: ["Rely on memory at the end of the month", "Keep a daily record of all income and spending", "Only track big expenses like rent or bills", "Track expenses once every 3 months"], correctAnswer: "B. Keep a daily record of all income and spending" },
+  { id: "#L002", topic: "BUDGET & CONTROL", linkedLesson: "Lesson 2", screens: 4, access: "Free", title: "What is a budget?", options: ["A plan for spending", "A savings account", "A type of investment", "A loan"], correctAnswer: "A. A plan for spending" },
+  { id: "#L003", topic: "BUDGET & CONTROL", linkedLesson: "Lesson 3", screens: 5, access: "Free", title: "What is the 50/30/20 rule?", options: ["50% needs, 30% wants, 20% savings", "50% savings, 30% needs, 20% wants", "50% wants, 30% savings, 20% needs", "None of the above"], correctAnswer: "A. 50% needs, 30% wants, 20% savings" },
+  { id: "#L004", topic: "BUDGET & CONTROL", linkedLesson: "Lesson 4", screens: 6, access: "Free", title: "Why is BUDGET & CONTROL important?", options: ["To track spending", "To save money", "To reduce debt", "All of the above"], correctAnswer: "D. All of the above" },
+  { id: "#L005", topic: "BUDGET & CONTROL", linkedLesson: "Lesson 5", screens: 6, access: "Premium", title: "What is zero-based BUDGET & CONTROL?", options: ["Every dollar has a job", "Start from zero savings", "No spending allowed", "Budget resets monthly"], correctAnswer: "A. Every dollar has a job" },
+  { id: "#L006", topic: "BUDGET & CONTROL", linkedLesson: "Lesson 6", screens: 6, access: "Premium", title: "What is an emergency fund?", options: ["3-6 months of expenses", "A credit card", "A retirement fund", "Insurance"], correctAnswer: "A. 3-6 months of expenses" },
 ];
 
 const emptyScreen = (): QuizScreen => ({ title: "", options: ["", "", "", ""], correctAnswer: "" });
@@ -49,7 +49,7 @@ const ManageQuiz = () => {
   const [drawerMode, setDrawerMode] = useState<DrawerMode>(null);
   const [selectedQuiz, setSelectedQuiz] = useState<Quiz | null>(null);
 
-  const [formTopic, setFormTopic] = useState("Budgeting");
+  const [formTopic, setFormTopic] = useState("BUDGET & CONTROL");
   const [formAccess, setFormAccess] = useState("Free");
   const [formLesson, setFormLesson] = useState("");
   const [formScreens, setFormScreens] = useState<QuizScreen[]>([emptyScreen()]);
@@ -59,7 +59,7 @@ const ManageQuiz = () => {
   const filtered = topicFilter ? quizzes.filter(q => q.topic === topicFilter) : quizzes;
 
   const openAdd = () => {
-    setFormTopic("Budgeting"); setFormAccess("Free"); setFormLesson("");
+    setFormTopic("BUDGET & CONTROL"); setFormAccess("Free"); setFormLesson("");
     setFormScreens([emptyScreen()]);
     setDrawerMode("add");
   };
@@ -132,7 +132,7 @@ const ManageQuiz = () => {
             <PopoverContent className="w-40 p-2" align="start">
               {topics.map(t => (
                 <button key={t} onClick={() => setTopicFilter(topicFilter === t ? null : t)}
-                  className={`w-full text-left px-3 py-1.5 rounded text-sm hover:bg-muted ${topicFilter === t ? "font-semibold text-primary" : ""}`}>
+                  className={`w-full text-left px-3 py-1.5 rounded text-sm hover:bg-muted whitespace-nowrap ${topicFilter === t ? "font-semibold text-primary" : ""}`}>
                   {t}
                 </button>
               ))}
@@ -233,9 +233,9 @@ const ManageQuiz = () => {
                   <PopoverTrigger asChild>
                     <button className="text-sm font-medium flex items-center gap-1">{formTopic} <ChevronDown size={14} /></button>
                   </PopoverTrigger>
-                  <PopoverContent className="w-36 p-2">
+                  <PopoverContent className="w-44 p-2">
                     {topics.map(t => (
-                      <button key={t} onClick={() => setFormTopic(t)} className="w-full text-left px-3 py-1.5 rounded text-sm hover:bg-muted">{t}</button>
+                      <button key={t} onClick={() => setFormTopic(t)} className="w-full text-left px-3 py-1.5 rounded text-sm hover:bg-muted whitespace-nowrap">{t}</button>
                     ))}
                   </PopoverContent>
                 </Popover>

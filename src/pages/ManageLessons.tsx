@@ -70,13 +70,13 @@ interface Lesson {
   content: string;
 }
 
-const topicOptions = ["Budgeting", "Saving", "Investment"];
+const topicOptions = ["MONEY & MINDSET", "SAVING", "BUDGET & CONTROL"];
 const accessOptions = ["Free", "Premium", "Deluxe"] as const;
 
 const initialLessons: Lesson[] = Array.from({ length: 11 }, (_, i) => ({
   id: (i + 1).toString(),
   lessonId: `#L00${i + 1}`,
-  topic: "Budgeting",
+  topic: "BUDGET & CONTROL",
   access: i < 4 ? "Free" : "Premium",
   title: "What Is Money? Its Role in Our Lives",
   screens: 1,
@@ -123,7 +123,7 @@ export default function ManageLessons() {
   const [selectedLesson, setSelectedLesson] = useState<Lesson | null>(null);
 
   // Form state
-  const [formTopic, setFormTopic] = useState("Budgeting");
+  const [formTopic, setFormTopic] = useState("BUDGET & CONTROL");
   const [formAccess, setFormAccess] = useState<"Free" | "Premium" | "Deluxe">(
     "Free",
   );
@@ -137,7 +137,7 @@ export default function ManageLessons() {
     : lessons;
 
   const resetForm = () => {
-    setFormTopic("Budgeting");
+    setFormTopic("BUDGET & CONTROL");
     setFormAccess("Free");
     setScreens([emptyScreen(1)]);
     setActiveScreen(0);
@@ -298,12 +298,12 @@ export default function ManageLessons() {
                 {formTopic} <ChevronDown size={14} />
               </button>
             </PopoverTrigger>
-            <PopoverContent className="w-36 p-2" align="end">
+            <PopoverContent className="w-44 p-2" align="end">
               {topicOptions.map((t) => (
                 <button
                   key={t}
                   onClick={() => setFormTopic(t)}
-                  className="block w-full text-left px-3 py-1.5 text-sm rounded hover:bg-muted"
+                  className="block w-full text-left px-3 py-1.5 text-sm rounded hover:bg-muted whitespace-nowrap"
                 >
                   {t}
                 </button>
@@ -575,7 +575,7 @@ export default function ManageLessons() {
                 </svg>
               </button>
             </PopoverTrigger>
-            <PopoverContent className="w-36 p-2" align="start">
+            <PopoverContent className="w-44 p-2" align="start">
               <button
                 onClick={() => setTopicFilter(null)}
                 className={`block w-full text-left px-3 py-1.5 text-sm rounded ${!topicFilter ? "bg-muted font-medium" : "hover:bg-muted"}`}
@@ -586,7 +586,7 @@ export default function ManageLessons() {
                 <button
                   key={t}
                   onClick={() => setTopicFilter(t)}
-                  className={`block w-full text-left px-3 py-1.5 text-sm rounded ${topicFilter === t ? "bg-muted font-medium" : "hover:bg-muted"}`}
+                  className={`block w-full text-left px-3 py-1.5 text-sm rounded ${topicFilter === t ? "bg-muted font-medium" : "hover:bg-muted whitespace-nowrap"}`}
                 >
                   {t}
                 </button>
@@ -751,7 +751,7 @@ export default function ManageLessons() {
 
               <div>
                 <h3 className="text-lg font-semibold mb-3">
-                  What is budgeting?
+                  What is BUDGET & CONTROL?
                 </h3>
                 <p className="text-sm text-muted-foreground leading-relaxed">
                   {selectedLesson.content}
