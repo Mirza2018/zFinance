@@ -223,7 +223,7 @@ export default function Topics() {
               <TableHead>Title</TableHead>
               <TableHead>Icon</TableHead>
               <TableHead>Total Lessons</TableHead>
-              <TableHead>Status</TableHead>
+              {/* <TableHead>Status</TableHead> */}
               <TableHead>Date & Time</TableHead>
               <TableHead className="text-right">Action</TableHead>
             </TableRow>
@@ -237,9 +237,9 @@ export default function Topics() {
                 <TableCell className="font-medium">{topic.title}</TableCell>
                 <TableCell className="text-2xl">{topic.icon}</TableCell>
                 <TableCell>{topic.totalLessons} lessons</TableCell>
-                <TableCell className="text-muted-foreground text-[#66CC33] flex gap-2">
+                {/* <TableCell className="text-muted-foreground text-[#66CC33] flex gap-2">
                   <LockKeyholeOpen size={18} /> Unlock
-                </TableCell>
+                </TableCell> */}
                 <TableCell className="text-muted-foreground">
                   {topic.dateTime}
                 </TableCell>
@@ -285,7 +285,7 @@ export default function Topics() {
                 className="mt-1 border-0 border-b border-border rounded-none px-0 focus-visible:ring-0 shadow-none"
               />
             </div>
-
+{/* 
             <div>
               <Label className="font-semibold">Topic Access</Label>
               <Select
@@ -297,7 +297,7 @@ export default function Topics() {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectGroup>
-                    {/* <SelectLabel>Fruits</SelectLabel> */}
+           
                     <SelectItem value="unlock">
                       <span className="flex gap-2 text-[#66CC33]">
                         <LockKeyholeOpen size={18} /> Unlock
@@ -311,7 +311,7 @@ export default function Topics() {
                   </SelectGroup>
                 </SelectContent>
               </Select>
-            </div>
+            </div> */}
 
             {/* <div>
               <Label className="font-semibold">Total Lessons</Label>
@@ -360,7 +360,7 @@ export default function Topics() {
               />
             </div>
 
-            <div>
+            {/* <div>
               <Label className="font-semibold">Topic Access</Label>
               <Select onValueChange={(value) => setFormAccess(value)}>
                 <SelectTrigger className="mt-1 border-0 border-b border-border rounded-none px-0 focus-visible:ring-0 shadow-none">
@@ -368,7 +368,7 @@ export default function Topics() {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectGroup>
-                    {/* <SelectLabel>Fruits</SelectLabel> */}
+       
                     <SelectItem value="unlock">
                       <span className="flex gap-2 text-[#66CC33]">
                         <LockKeyholeOpen size={18} /> Unlock
@@ -382,7 +382,7 @@ export default function Topics() {
                   </SelectGroup>
                 </SelectContent>
               </Select>
-            </div>
+            </div> */}
 
             <div>
               <p className="font-semibold text-sm pb-2">Icon</p>

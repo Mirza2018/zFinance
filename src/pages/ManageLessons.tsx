@@ -64,14 +64,16 @@ interface Lesson {
   id: string;
   lessonId: string;
   topic: string;
-  access: "Free" | "Premium" | "Deluxe";
+  access: "Free" | "Premium";
+  // access: "Free" | "Premium" | "Deluxe";
   title: string;
   screens: number;
   content: string;
 }
 
 const topicOptions = ["MONEY & MINDSET", "SAVING", "BUDGET & CONTROL"];
-const accessOptions = ["Free", "Premium", "Deluxe"] as const;
+const accessOptions = ["Free", "Premium"] as const;
+// const accessOptions = ["Free", "Premium", "Deluxe"] as const;
 
 const initialLessons: Lesson[] = Array.from({ length: 11 }, (_, i) => ({
   id: (i + 1).toString(),
