@@ -1,11 +1,13 @@
+"use client";
+
 import { useState } from "react";
 import {
   Plus,
   Filter,
   MoreVertical,
-  X,
   ChevronDown,
   Trash2,
+  PlusCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -34,175 +36,248 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
+import { toast } from "sonner";
+import {
+  useGetAllQuizzesQuery,
+  useAddQuizzeMutation,
+  useUpdateQuizzeMutation,
+  useDeleteQuizzeMutation,
+  useGetAllTopicsQuery,
+} from "@/redux/api/adminApi"; // adjust path as needed
+import { useGetAllLessonsQuery } from "@/redux/api/adminApi";
 
-const topics = ["BUDGET & CONTROL", "SAVING", "MONEY & MINDSET"];
-const lessons = ["Lesson 1", "Lesson 2", "Lesson 3", "Lesson 4"];
-const accessOptions = ["Free", "Premium"];
-// const accessOptions = ["Free", "Premium", "Deluxe"];
+// ─── Types ────────────────────────────────────────────────────────────────────
 
-interface QuizScreen {
+interface Topic {
+  _id: string;
   title: string;
-  options: string[];
-  correctAnswer: string;
+  icon: string;
+  totalLesson: number;
+}
+interface LessonRef {
+  _id: string;
+  title: string;
+  plan: string;
+  topicId: string;
 }
 
-interface Quiz {
-  id: string;
-  topic: string;
-  linkedLesson: string;
-  screens: number;
-  access: string;
-  title: string;
-  options: string[];
-  correctAnswer: string;
+interface QuizOption {
+  key: string;
+  text: string;
 }
 
-const initialQuizzes: Quiz[] = [
-  {
-    id: "#L001",
-    topic: "BUDGET & CONTROL",
-    linkedLesson: "Lesson 1",
-    screens: 1,
-    access: "Free",
-    title: "Which of the following is the BEST way to track?",
-    options: [
-      "Rely on memory at the end of the month",
-      "Keep a daily record of all income and spending",
-      "Only track big expenses like rent or bills",
-      "Track expenses once every 3 months",
-    ],
-    correctAnswer: "B. Keep a daily record of all income and spending",
-  },
-  {
-    id: "#L002",
-    topic: "BUDGET & CONTROL",
-    linkedLesson: "Lesson 2",
-    screens: 4,
-    access: "Free",
-    title: "What is a budget?",
-    options: [
-      "A plan for spending",
-      "A savings account",
-      "A type of investment",
-      "A loan",
-    ],
-    correctAnswer: "A. A plan for spending",
-  },
-  {
-    id: "#L003",
-    topic: "BUDGET & CONTROL",
-    linkedLesson: "Lesson 3",
-    screens: 5,
-    access: "Free",
-    title: "What is the 50/30/20 rule?",
-    options: [
-      "50% needs, 30% wants, 20% savings",
-      "50% savings, 30% needs, 20% wants",
-      "50% wants, 30% savings, 20% needs",
-      "None of the above",
-    ],
-    correctAnswer: "A. 50% needs, 30% wants, 20% savings",
-  },
-  {
-    id: "#L004",
-    topic: "BUDGET & CONTROL",
-    linkedLesson: "Lesson 4",
-    screens: 6,
-    access: "Free",
-    title: "Why is BUDGET & CONTROL important?",
-    options: [
-      "To track spending",
-      "To save money",
-      "To reduce debt",
-      "All of the above",
-    ],
-    correctAnswer: "D. All of the above",
-  },
-  {
-    id: "#L005",
-    topic: "BUDGET & CONTROL",
-    linkedLesson: "Lesson 5",
-    screens: 6,
-    access: "Premium",
-    title: "What is zero-based BUDGET & CONTROL?",
-    options: [
-      "Every dollar has a job",
-      "Start from zero savings",
-      "No spending allowed",
-      "Budget resets monthly",
-    ],
-    correctAnswer: "A. Every dollar has a job",
-  },
-  {
-    id: "#L006",
-    topic: "BUDGET & CONTROL",
-    linkedLesson: "Lesson 6",
-    screens: 6,
-    access: "Premium",
-    title: "What is an emergency fund?",
-    options: [
-      "3-6 months of expenses",
-      "A credit card",
-      "A retirement fund",
-      "Insurance",
-    ],
-    correctAnswer: "A. 3-6 months of expenses",
-  },
-];
+interface QuizQuestion {
+  order?: number;
+  question: string;
+  options: QuizOption[];
+  correctAnswer: string;
+  rightFeedback: string;
+  wrongFeedback: string;
+  explanation: string;
+}
 
-const emptyScreen = (): QuizScreen => ({
-  title: "",
-  options: ["", "", "", ""],
+interface QuizFromApi {
+  _id: string;
+  lessonId: LessonRef;
+  title: string;
+  order: number;
+  isFree: boolean;
+  passingScore: number;
+  questions: QuizQuestion[];
+  createdAt: string;
+}
+
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+
+const OPTION_KEYS = ["A", "B", "C", "D"];
+
+const emptyQuestion = (): QuizQuestion => ({
+  question: "",
+  options: OPTION_KEYS.map((key) => ({ key, text: "" })),
   correctAnswer: "",
+  rightFeedback: "",
+  wrongFeedback: "",
+  explanation: "",
 });
+
+const capitalize = (s: string) =>
+  s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
+
+// ─── Component ────────────────────────────────────────────────────────────────
 
 type DrawerMode = "view" | "add" | "edit" | null;
 
 const ManageQuiz = () => {
-  const [quizzes, setQuizzes] = useState(initialQuizzes);
+  // ── API hooks ──────────────────────────────────────────────────────────────
   const [topicFilter, setTopicFilter] = useState<string | null>(null);
-  const [drawerMode, setDrawerMode] = useState<DrawerMode>(null);
-  const [selectedQuiz, setSelectedQuiz] = useState<Quiz | null>(null);
 
-  const [formTopic, setFormTopic] = useState("BUDGET & CONTROL");
-  const [formAccess, setFormAccess] = useState("Free");
-  const [formLesson, setFormLesson] = useState("");
-  const [formScreens, setFormScreens] = useState<QuizScreen[]>([emptyScreen()]);
+  function cleanQueryParams(obj: Record<string, any>): Record<string, any> {
+    return Object.fromEntries(
+      Object.entries(obj).filter(([, value]) => value != null && value !== ""),
+    );
+  }
+  const params = {
+    // page: currentPage,
+    // limit: rowsPerPage,
+    // ...(searchQuery && { searchTerm: searchQuery }),
+    // ...(selectedStatus !== "all" && { status: selectedStatus }),
+    ...(topicFilter !== "all" && { plan: topicFilter }),
+  };
+
+  const { data: quizzesRes, isLoading: quizzesLoading } = useGetAllQuizzesQuery(
+    cleanQueryParams(params),
+  );
+  const { data: lessonsRes, isLoading: lessonsLoading } = useGetAllLessonsQuery(
+    {},
+  );
+
+  const { data: topicsRes, isLoading: topicsLoading } = useGetAllTopicsQuery(
+    {},
+  );
+  const [addQuizze, { isLoading: isAdding }] = useAddQuizzeMutation();
+  const [updateQuizze, { isLoading: isUpdating }] = useUpdateQuizzeMutation();
+  const [deleteQuizze, { isLoading: isDeleting }] = useDeleteQuizzeMutation();
+  const topics: Topic[] = topicsRes?.data ?? [];
+  const quizzes: QuizFromApi[] = quizzesRes?.data ?? [];
+  const lessons: LessonRef[] = (lessonsRes?.data ?? []).map((l: any) => ({
+    _id: l._id,
+    title: l.title,
+    plan: l.plan,
+    topicId: l.topicId?._id ?? l.topicId,
+  }));
+
+  // ── UI state ───────────────────────────────────────────────────────────────
+
+  const [drawerMode, setDrawerMode] = useState<DrawerMode>(null);
+  const [selectedQuiz, setSelectedQuiz] = useState<QuizFromApi | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleteId, setDeleteId] = useState<string | null>(null);
 
+  // ── Form state ─────────────────────────────────────────────────────────────
+  const [formLessonId, setFormLessonId] = useState<string>("");
+  const [formTitle, setFormTitle] = useState("");
+  const [formQuestions, setFormQuestions] = useState<QuizQuestion[]>([
+    emptyQuestion(),
+  ]);
+
+  // ── Derived ────────────────────────────────────────────────────────────────
   const filtered = topicFilter
-    ? quizzes.filter((q) => q.topic === topicFilter)
+    ? quizzes.filter((q) => q.lessonId._id === topicFilter)
     : quizzes;
 
+  const selectedLesson = lessons.find((l) => l._id === formLessonId);
+
+  // ── Form helpers ───────────────────────────────────────────────────────────
+  const resetForm = () => {
+    setFormLessonId(lessons[0]?._id ?? "");
+    setFormTitle("");
+    setFormQuestions([emptyQuestion()]);
+  };
+
   const openAdd = () => {
-    setFormTopic("BUDGET & CONTROL");
-    setFormAccess("Free");
-    setFormLesson("");
-    setFormScreens([emptyScreen()]);
+    resetForm();
     setDrawerMode("add");
   };
 
-  const openView = (q: Quiz) => {
+  const openView = (q: QuizFromApi) => {
     setSelectedQuiz(q);
     setDrawerMode("view");
   };
 
-  const openEdit = (q: Quiz) => {
+  const openEdit = (q: QuizFromApi) => {
     setSelectedQuiz(q);
-    setFormTopic(q.topic);
-    setFormAccess(q.access);
-    setFormLesson(q.linkedLesson);
-    setFormScreens([
-      {
-        title: q.title,
-        options: [...q.options],
-        correctAnswer: q.correctAnswer,
-      },
-    ]);
+    setFormLessonId(q.lessonId._id);
+    setFormTitle(q.title);
+    setFormQuestions(
+      q.questions.map((qq) => ({
+        question: qq.question,
+        options: OPTION_KEYS.map((key) => ({
+          key,
+          text: qq.options.find((o) => o.key === key)?.text ?? "",
+        })),
+        correctAnswer: qq.correctAnswer,
+        rightFeedback: qq.rightFeedback,
+        wrongFeedback: qq.wrongFeedback,
+        explanation: qq.explanation,
+      })),
+    );
     setDrawerMode("edit");
+  };
+
+  // ── Question helpers ───────────────────────────────────────────────────────
+  const updateQuestion = (
+    qIdx: number,
+    field: keyof Omit<QuizQuestion, "options" | "order">,
+    value: string,
+  ) =>
+    setFormQuestions((prev) =>
+      prev.map((q, i) => (i === qIdx ? { ...q, [field]: value } : q)),
+    );
+
+  const updateOption = (qIdx: number, optIdx: number, text: string) =>
+    setFormQuestions((prev) =>
+      prev.map((q, i) =>
+        i === qIdx
+          ? {
+              ...q,
+              options: q.options.map((o, oi) =>
+                oi === optIdx ? { ...o, text } : o,
+              ),
+            }
+          : q,
+      ),
+    );
+
+  const addQuestion = () =>
+    setFormQuestions((prev) => [...prev, emptyQuestion()]);
+
+  const removeQuestion = (qIdx: number) =>
+    setFormQuestions((prev) => prev.filter((_, i) => i !== qIdx));
+
+  // ── Build payload ──────────────────────────────────────────────────────────
+  const buildPayload = () => ({
+    lessonId: formLessonId,
+    title: formTitle,
+    questions: formQuestions.map((q, i) => ({
+      order: i + 1,
+      question: q.question,
+      options: q.options.filter((o) => o.text.trim()),
+      correctAnswer: q.correctAnswer,
+      rightFeedback: q.rightFeedback,
+      wrongFeedback: q.wrongFeedback,
+      explanation: q.explanation,
+    })),
+  });
+
+  // ── Submit handlers ────────────────────────────────────────────────────────
+  const handlePublish = async () => {
+    if (!formLessonId) return toast.error("Please select a lesson");
+    if (!formTitle.trim()) return toast.error("Please enter a quiz title");
+    try {
+      await addQuizze(buildPayload()).unwrap();
+      toast.success("Quiz published successfully");
+      setDrawerMode(null);
+    } catch (error) {
+      toast.error(error?.data?.message || "Failed to publish quiz");
+    }
+  };
+
+  const handleSave = async () => {
+    if (!selectedQuiz) return;
+    try {
+      await updateQuizze({
+        id: selectedQuiz._id,
+        data: buildPayload(),
+      }).unwrap();
+      toast.success("Quiz updated successfully");
+      setDrawerMode(null);
+    } catch (error) {
+      toast.error(error?.data?.message || "Failed to update quiz");
+    }
   };
 
   const handleDelete = (id: string) => {
@@ -210,66 +285,254 @@ const ManageQuiz = () => {
     setDeleteOpen(true);
   };
 
-  const confirmDelete = () => {
-    if (deleteId) setQuizzes((prev) => prev.filter((q) => q.id !== deleteId));
-    setDeleteOpen(false);
-    setDeleteId(null);
+  const confirmDelete = async () => {
+    if (!deleteId) return;
+    try {
+      await deleteQuizze(deleteId).unwrap();
+      toast.success("Quiz deleted");
+    } catch (error) {
+      toast.error(error?.data?.message || "Failed to delete quiz");
+    } finally {
+      setDeleteOpen(false);
+      setDeleteId(null);
+    }
   };
 
-  const updateScreen = (index: number, updates: Partial<QuizScreen>) => {
-    setFormScreens((prev) =>
-      prev.map((s, i) => (i === index ? { ...s, ...updates } : s)),
-    );
-  };
+  // ── Shared form ────────────────────────────────────────────────────────────
+  const renderForm = (isEdit: boolean) => (
+    <div className="mt-6 space-y-6">
+      {/* Lesson selector */}
+      <div>
+        <Label className="font-semibold text-sm">Linked Lesson</Label>
+        <Popover>
+          <PopoverTrigger asChild>
+            <button className="mt-1 w-full flex items-center justify-between border-b border-border pb-2 text-sm">
+              {selectedLesson ? (
+                <span>
+                  {selectedLesson.title}{" "}
+                  <span className="text-muted-foreground capitalize">
+                    ({selectedLesson.plan})
+                  </span>
+                </span>
+              ) : (
+                <span className="text-muted-foreground">
+                  {lessonsLoading ? "Loading…" : "Select a lesson"}
+                </span>
+              )}
+              <ChevronDown size={14} />
+            </button>
+          </PopoverTrigger>
+          <PopoverContent className="w-72 p-2" align="start">
+            {lessons.map((l) => (
+              <button
+                key={l._id}
+                onClick={() => setFormLessonId(l._id)}
+                className={`w-full text-left px-3 py-1.5 rounded text-sm hover:bg-muted ${
+                  formLessonId === l._id ? "bg-muted font-medium" : ""
+                }`}
+              >
+                {l.title}{" "}
+                <span className="text-muted-foreground capitalize">
+                  · {l.plan}
+                </span>
+              </button>
+            ))}
+          </PopoverContent>
+        </Popover>
+      </div>
 
-  const addScreen = () => setFormScreens((prev) => [...prev, emptyScreen()]);
+      {/* Quiz Title */}
+      <div>
+        <Label className="font-semibold text-sm">Quiz Title</Label>
+        <Input
+          value={formTitle}
+          onChange={(e) => setFormTitle(e.target.value)}
+          placeholder="Enter quiz title"
+          className="mt-1 border-0 border-b border-border rounded-none px-0 focus-visible:ring-0 shadow-none"
+        />
+      </div>
 
-  const removeScreen = (index: number) => {
-    setFormScreens((prev) => prev.filter((_, i) => i !== index));
-  };
+      {/* Questions */}
+      {formQuestions.map((q, qIdx) => (
+        <div
+          key={qIdx}
+          className="space-y-4 border border-border rounded-xl p-4"
+        >
+          {/* Question header */}
+          <div className="flex items-center justify-between">
+            <p className="font-semibold text-sm">Question {qIdx + 1}</p>
+            {formQuestions.length > 1 && (
+              <button
+                onClick={() => removeQuestion(qIdx)}
+                className="text-destructive hover:text-destructive/80"
+              >
+                <Trash2 size={15} />
+              </button>
+            )}
+          </div>
 
-  const handlePublish = () => {
-    formScreens.forEach((screen, idx) => {
-      const newQuiz: Quiz = {
-        id: `#L${String(quizzes.length + 1 + idx).padStart(3, "0")}`,
-        topic: formTopic,
-        linkedLesson: formLesson,
-        screens: formScreens.length,
-        access: formAccess,
-        title: screen.title,
-        options: screen.options,
-        correctAnswer: screen.correctAnswer,
-      };
-      setQuizzes((prev) => [...prev, newQuiz]);
-    });
-    setDrawerMode(null);
-  };
+          {/* Question text */}
+          <div>
+            <Label className="text-xs text-muted-foreground">Question</Label>
+            <Input
+              value={q.question}
+              onChange={(e) => updateQuestion(qIdx, "question", e.target.value)}
+              placeholder="Enter question"
+              className="mt-1 border-0 border-b border-border rounded-none px-0 focus-visible:ring-0 shadow-none text-sm"
+            />
+          </div>
 
-  const handleSave = () => {
-    if (!selectedQuiz || formScreens.length === 0) return;
-    const screen = formScreens[0];
-    setQuizzes((prev) =>
-      prev.map((q) =>
-        q.id === selectedQuiz.id
-          ? {
-              ...q,
-              topic: formTopic,
-              access: formAccess,
-              linkedLesson: formLesson,
-              title: screen.title,
-              options: screen.options,
-              correctAnswer: screen.correctAnswer,
-            }
-          : q,
-      ),
-    );
-    setDrawerMode(null);
-  };
+          {/* Options */}
+          <div>
+            <Label className="text-xs text-muted-foreground">Options</Label>
+            <div className="mt-1 space-y-1">
+              {q.options.map((opt, optIdx) => (
+                <div
+                  key={opt.key}
+                  className="flex items-center gap-2 border-b border-border py-1.5"
+                >
+                  <span className="text-sm font-medium text-muted-foreground w-5">
+                    {opt.key}.
+                  </span>
+                  <Input
+                    value={opt.text}
+                    onChange={(e) => updateOption(qIdx, optIdx, e.target.value)}
+                    placeholder={`Option ${opt.key}`}
+                    className="border-0 rounded-none px-0 focus-visible:ring-0 shadow-none h-7 text-sm"
+                  />
+                </div>
+              ))}
+            </div>
+          </div>
 
-  const labels = ["A", "B", "C", "D"];
+          {/* Correct Answer */}
+          <div>
+            <Label className="text-xs text-muted-foreground">
+              Correct Answer (key, e.g. A)
+            </Label>
+            <Popover>
+              <PopoverTrigger asChild>
+                <button className="mt-1 w-full flex items-center justify-between border-b border-border pb-1.5 text-sm">
+                  {q.correctAnswer ? (
+                    <span className="font-medium">
+                      {q.correctAnswer}.{" "}
+                      {q.options.find((o) => o.key === q.correctAnswer)?.text}
+                    </span>
+                  ) : (
+                    <span className="text-muted-foreground">
+                      Select correct answer
+                    </span>
+                  )}
+                  <ChevronDown size={13} />
+                </button>
+              </PopoverTrigger>
+              <PopoverContent className="w-56 p-2" align="start">
+                {q.options
+                  .filter((o) => o.text.trim())
+                  .map((o) => (
+                    <button
+                      key={o.key}
+                      onClick={() =>
+                        updateQuestion(qIdx, "correctAnswer", o.key)
+                      }
+                      className={`w-full text-left px-3 py-1.5 rounded text-sm hover:bg-muted ${
+                        q.correctAnswer === o.key ? "bg-muted font-medium" : ""
+                      }`}
+                    >
+                      {o.key}. {o.text}
+                    </button>
+                  ))}
+              </PopoverContent>
+            </Popover>
+          </div>
 
+          {/* Right Feedback */}
+          <div>
+            <Label className="text-xs text-muted-foreground">
+              Correct Feedback
+            </Label>
+            <Textarea
+              value={q.rightFeedback}
+              onChange={(e) =>
+                updateQuestion(qIdx, "rightFeedback", e.target.value)
+              }
+              placeholder="Message shown when answer is correct…"
+              className="mt-1 border border-border rounded-lg min-h-[72px] resize-y text-sm"
+            />
+          </div>
+
+          {/* Wrong Feedback */}
+          <div>
+            <Label className="text-xs text-muted-foreground">
+              Wrong Feedback
+            </Label>
+            <Textarea
+              value={q.wrongFeedback}
+              onChange={(e) =>
+                updateQuestion(qIdx, "wrongFeedback", e.target.value)
+              }
+              placeholder="Message shown when answer is incorrect…"
+              className="mt-1 border border-border rounded-lg min-h-[72px] resize-y text-sm"
+            />
+          </div>
+
+          {/* Explanation */}
+          <div>
+            <Label className="text-xs text-muted-foreground">Explanation</Label>
+            <Textarea
+              value={q.explanation}
+              onChange={(e) =>
+                updateQuestion(qIdx, "explanation", e.target.value)
+              }
+              placeholder="Explain the correct answer…"
+              className="mt-1 border border-border rounded-lg min-h-[80px] resize-y text-sm"
+            />
+          </div>
+        </div>
+      ))}
+
+      {/* Add question button */}
+      {!isEdit && (
+        <button
+          onClick={addQuestion}
+          className="flex items-center justify-center gap-2 text-sm text-foreground py-2 hover:text-primary transition-colors w-full"
+        >
+          <PlusCircle size={16} /> Add Another Question
+        </button>
+      )}
+
+      {/* Action buttons */}
+      <div className="flex gap-3 pt-2">
+        {isEdit ? (
+          <Button
+            onClick={handleSave}
+            disabled={isUpdating}
+            className="flex-1 rounded-full"
+          >
+            {isUpdating ? "Saving…" : "Save Changes"}
+          </Button>
+        ) : (
+          <Button
+            onClick={handlePublish}
+            disabled={isAdding}
+            className="flex-1 rounded-full"
+          >
+            {isAdding ? "Publishing…" : "Publish"}
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+
+  const pagination = quizzesRes?.meta;
+  const totalPages = pagination?.totalPage || 1;
+
+  console.log(topicFilter);
+
+  // ── Main render ────────────────────────────────────────────────────────────
   return (
     <div>
+      {/* Page header */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
           <h1 className="text-2xl font-bold text-foreground">Manage Quiz</h1>
@@ -279,14 +542,26 @@ const ManageQuiz = () => {
                 <Filter size={18} className="text-muted-foreground" />
               </button>
             </PopoverTrigger>
-            <PopoverContent className="w-40 p-2" align="start">
+            <PopoverContent className="w-56 p-2" align="start">
+              <button
+                onClick={() => setTopicFilter(null)}
+                className={`w-full text-left px-3 py-1.5 rounded text-sm ${
+                  !topicFilter ? "bg-muted font-medium" : "hover:bg-muted"
+                }`}
+              >
+                All Topics
+              </button>
               {topics.map((t) => (
                 <button
-                  key={t}
-                  onClick={() => setTopicFilter(topicFilter === t ? null : t)}
-                  className={`w-full text-left px-3 py-1.5 rounded text-sm hover:bg-muted whitespace-nowrap ${topicFilter === t ? "font-semibold text-primary" : ""}`}
+                  key={t._id}
+                  onClick={() => setTopicFilter(t._id)}
+                  className={`w-full text-left px-3 py-1.5 rounded text-sm truncate ${
+                    topicFilter === t._id
+                      ? "bg-muted font-medium"
+                      : "hover:bg-muted"
+                  }`}
                 >
-                  {t}
+                  {t.title}
                 </button>
               ))}
             </PopoverContent>
@@ -297,62 +572,98 @@ const ManageQuiz = () => {
         </Button>
       </div>
 
+      {/* Table */}
       <div className="bg-card rounded-xl border border-border">
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Quiz ID</TableHead>
-              <TableHead>Topics</TableHead>
+              <TableHead>Order</TableHead>
               <TableHead>Linked Lesson</TableHead>
-              <TableHead>Quiz Screen</TableHead>
-              <TableHead>Access</TableHead>
+              <TableHead>Plan</TableHead>
+              <TableHead>Quiz Title</TableHead>
+              <TableHead>Questions</TableHead>
               <TableHead>Quiz Details</TableHead>
               <TableHead>Action</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {filtered.map((q) => (
-              <TableRow key={q.id}>
-                <TableCell className="font-medium">{q.id}</TableCell>
-                <TableCell className="font-semibold">{q.topic}</TableCell>
-                <TableCell>{q.linkedLesson}</TableCell>
-                <TableCell>{q.screens} Screen</TableCell>
-                <TableCell>{q.access}</TableCell>
-                <TableCell>
-                  <Badge
-                    className="bg-primary text-primary-foreground cursor-pointer hover:bg-primary/90"
-                    onClick={() => openView(q)}
-                  >
-                    View
-                  </Badge>
-                </TableCell>
-                <TableCell>
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <button className="p-1 hover:bg-muted rounded">
-                        <MoreVertical size={16} />
-                      </button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      <DropdownMenuItem onClick={() => openEdit(q)}>
-                        Edit
-                      </DropdownMenuItem>
-                      <DropdownMenuItem
-                        onClick={() => handleDelete(q.id)}
-                        className="text-destructive"
-                      >
-                        Delete
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
+            {quizzesLoading ? (
+              <TableRow>
+                <TableCell
+                  colSpan={7}
+                  className="text-center py-10 text-muted-foreground"
+                >
+                  Loading quizzes…
                 </TableCell>
               </TableRow>
-            ))}
+            ) : filtered.length === 0 ? (
+              <TableRow>
+                <TableCell
+                  colSpan={7}
+                  className="text-center py-10 text-muted-foreground"
+                >
+                  No quizzes found.
+                </TableCell>
+              </TableRow>
+            ) : (
+              filtered.map((q, i) => (
+                <TableRow key={q._id}>
+                  <TableCell className="text-muted-foreground">
+                    # {(pagination.page - 1) * pagination.limit + i + 1}
+                  </TableCell>
+                  <TableCell className="font-medium">
+                    {q.lessonId.title}
+                  </TableCell>
+                  <TableCell>
+                    <Badge
+                      variant={
+                        q.lessonId.plan === "free" ? "secondary" : "default"
+                      }
+                    >
+                      {capitalize(q.lessonId.plan)}
+                    </Badge>
+                  </TableCell>
+                  <TableCell className="max-w-[200px] truncate">
+                    {q.title}
+                  </TableCell>
+                  <TableCell>{q.questions.length} Question(s)</TableCell>
+                  <TableCell>
+                    <Button
+                      size="sm"
+                      className="rounded-full px-5 text-xs"
+                      onClick={() => openView(q)}
+                    >
+                      View
+                    </Button>
+                  </TableCell>
+                  <TableCell>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <button className="p-1 hover:bg-muted rounded">
+                          <MoreVertical size={16} />
+                        </button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem onClick={() => openEdit(q)}>
+                          Edit
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          onClick={() => handleDelete(q._id)}
+                          className="text-destructive"
+                        >
+                          Delete
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </TableCell>
+                </TableRow>
+              ))
+            )}
           </TableBody>
         </Table>
       </div>
 
-      {/* View Details Drawer */}
+      {/* ── View Drawer ── */}
       <Sheet
         open={drawerMode === "view"}
         onOpenChange={() => setDrawerMode(null)}
@@ -363,46 +674,91 @@ const ManageQuiz = () => {
           </SheetHeader>
           {selectedQuiz && (
             <div className="mt-6 space-y-6">
+              {/* Lesson info */}
               <div className="flex items-center justify-between">
-                <p className="font-semibold text-sm text-muted-foreground">
-                  Linked Lesson
-                </p>
-                <div className="flex gap-3">
-                  <span className="text-sm font-medium">
-                    {selectedQuiz.topic} ▾
-                  </span>
-                  <span className="text-sm font-medium">
-                    {selectedQuiz.access} ▾
-                  </span>
-                </div>
+                <p className="font-semibold text-sm">Linked Lesson</p>
+                <Badge
+                  variant={
+                    selectedQuiz.lessonId.plan === "free"
+                      ? "secondary"
+                      : "default"
+                  }
+                >
+                  {capitalize(selectedQuiz.lessonId.plan)}
+                </Badge>
               </div>
-              <div className="border-b border-border pb-2">
-                <p className="text-sm">{selectedQuiz.linkedLesson}</p>
-              </div>
+              <p className="text-sm border-b border-border pb-2">
+                {selectedQuiz.lessonId.title}
+              </p>
+
+              {/* Quiz title */}
               <div>
-                <p className="font-semibold text-sm mb-2">Quiz Title</p>
+                <p className="font-semibold text-sm mb-1">Quiz Title</p>
                 <p className="text-sm text-muted-foreground border-b border-border pb-2">
                   {selectedQuiz.title}
                 </p>
               </div>
-              <div>
-                <p className="font-semibold text-sm mb-3">Option</p>
-                {selectedQuiz.options.map((opt, i) => (
-                  <div key={i} className="border-b border-border py-2">
-                    <p className="text-sm text-muted-foreground">
-                      {labels[i]}. {opt}
-                    </p>
+
+              {/* Questions */}
+              {selectedQuiz.questions.map((q, i) => (
+                <div
+                  key={i}
+                  className="space-y-3 border border-border rounded-xl p-4"
+                >
+                  <p className="font-semibold text-sm">
+                    Q{i + 1}. {q.question}
+                  </p>
+
+                  <div className="space-y-1">
+                    {q.options.map((opt) => (
+                      <div
+                        key={opt.key}
+                        className={`flex items-center gap-2 py-1 px-2 rounded-lg text-sm ${
+                          opt.key === q.correctAnswer
+                            ? "bg-green-50 dark:bg-green-950 text-green-700 dark:text-green-300 font-medium"
+                            : "text-muted-foreground"
+                        }`}
+                      >
+                        <span className="font-medium">{opt.key}.</span>
+                        {opt.text}
+                        {opt.key === q.correctAnswer && (
+                          <span className="ml-auto text-xs">✓ Correct</span>
+                        )}
+                      </div>
+                    ))}
                   </div>
-                ))}
-              </div>
-              <div>
-                <p className="font-semibold text-sm mb-2">Correct Answer</p>
-                <p className="text-sm text-muted-foreground border-b border-border pb-2">
-                  {selectedQuiz.correctAnswer}
-                </p>
-              </div>
+
+                  <div className="space-y-2 pt-1">
+                    <div>
+                      <p className="text-xs font-medium text-green-600 dark:text-green-400">
+                        Correct Feedback
+                      </p>
+                      <p className="text-sm text-muted-foreground">
+                        {q.rightFeedback}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-xs font-medium text-red-500">
+                        Wrong Feedback
+                      </p>
+                      <p className="text-sm text-muted-foreground">
+                        {q.wrongFeedback}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-xs font-medium text-blue-500">
+                        Explanation
+                      </p>
+                      <p className="text-sm text-muted-foreground">
+                        {q.explanation}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              ))}
+
               <Button
-                className="w-full"
+                className="w-full rounded-full"
                 onClick={() => {
                   setDrawerMode(null);
                   openEdit(selectedQuiz);
@@ -415,7 +771,7 @@ const ManageQuiz = () => {
         </SheetContent>
       </Sheet>
 
-      {/* Add / Edit Drawer */}
+      {/* ── Add / Edit Drawer ── */}
       <Sheet
         open={drawerMode === "add" || drawerMode === "edit"}
         onOpenChange={() => setDrawerMode(null)}
@@ -426,157 +782,7 @@ const ManageQuiz = () => {
               {drawerMode === "add" ? "Add Quiz" : "Edit Quiz"}
             </SheetTitle>
           </SheetHeader>
-          <div className="mt-6 space-y-6">
-            <div className="flex items-center justify-between">
-              <p className="font-semibold text-sm">Linked Lesson</p>
-              <div className="flex gap-3">
-                <Popover>
-                  <PopoverTrigger asChild>
-                    <button className="text-sm font-medium flex items-center gap-1">
-                      {formTopic} <ChevronDown size={14} />
-                    </button>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-44 p-2">
-                    {topics.map((t) => (
-                      <button
-                        key={t}
-                        onClick={() => setFormTopic(t)}
-                        className="w-full text-left px-3 py-1.5 rounded text-sm hover:bg-muted whitespace-nowrap"
-                      >
-                        {t}
-                      </button>
-                    ))}
-                  </PopoverContent>
-                </Popover>
-                <Popover>
-                  <PopoverTrigger asChild>
-                    <button className="text-sm font-medium flex items-center gap-1">
-                      {formAccess} <ChevronDown size={14} />
-                    </button>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-36 p-2">
-                    {accessOptions.map((a) => (
-                      <button
-                        key={a}
-                        onClick={() => setFormAccess(a)}
-                        className="w-full text-left px-3 py-1.5 rounded text-sm hover:bg-muted"
-                      >
-                        {a}
-                      </button>
-                    ))}
-                  </PopoverContent>
-                </Popover>
-              </div>
-            </div>
-
-            <div>
-              <Popover>
-                <PopoverTrigger asChild>
-                  <button className="w-full text-left border-b border-border pb-2 text-sm">
-                    {formLesson || (
-                      <span className="text-muted-foreground">Select</span>
-                    )}
-                  </button>
-                </PopoverTrigger>
-                <PopoverContent className="w-40 p-2">
-                  {lessons.map((l) => (
-                    <button
-                      key={l}
-                      onClick={() => setFormLesson(l)}
-                      className={`w-full text-left px-3 py-1.5 rounded text-sm hover:bg-muted ${formLesson === l ? "font-semibold" : ""}`}
-                    >
-                      {formLesson === l && "✓ "}
-                      {l}
-                    </button>
-                  ))}
-                </PopoverContent>
-              </Popover>
-            </div>
-
-            {formScreens.map((screen, screenIdx) => (
-              <div key={screenIdx} className="space-y-6">
-                {screenIdx > 0 && (
-                  <div className="border-t border-border pt-4 flex items-center justify-between">
-                    <p className="font-semibold text-sm text-muted-foreground">
-                      Screen {screenIdx + 1}
-                    </p>
-                    <button
-                      onClick={() => removeScreen(screenIdx)}
-                      className="p-1.5 hover:bg-destructive/10 rounded-lg transition-colors text-destructive"
-                    >
-                      <Trash2 size={16} />
-                    </button>
-                  </div>
-                )}
-
-                <div>
-                  <p className="font-semibold text-sm mb-2">Quiz Title</p>
-                  <Input
-                    value={screen.title}
-                    onChange={(e) =>
-                      updateScreen(screenIdx, { title: e.target.value })
-                    }
-                    placeholder="Enter Title"
-                    className="border-0 border-b border-border rounded-none px-0 focus-visible:ring-0"
-                  />
-                </div>
-
-                <div>
-                  <p className="font-semibold text-sm mb-3">Option</p>
-                  {screen.options.map((opt, i) => (
-                    <div
-                      key={i}
-                      className="flex items-center gap-2 border-b border-border py-2"
-                    >
-                      <span className="text-sm font-medium text-muted-foreground">
-                        {labels[i]}.
-                      </span>
-                      <Input
-                        value={opt}
-                        onChange={(e) => {
-                          const newOpts = [...screen.options];
-                          newOpts[i] = e.target.value;
-                          updateScreen(screenIdx, { options: newOpts });
-                        }}
-                        className="border-0 rounded-none px-0 focus-visible:ring-0 h-8"
-                        placeholder=""
-                      />
-                    </div>
-                  ))}
-                </div>
-
-                <div>
-                  <p className="font-semibold text-sm mb-2">Correct Answer</p>
-                  <Input
-                    value={screen.correctAnswer}
-                    onChange={(e) =>
-                      updateScreen(screenIdx, { correctAnswer: e.target.value })
-                    }
-                    placeholder="B."
-                    className="border-0 border-b border-border rounded-none px-0 focus-visible:ring-0"
-                  />
-                </div>
-              </div>
-            ))}
-
-            <div className="flex gap-3 pt-4">
-              {drawerMode === "add" && (
-                <Button
-                  variant="outline"
-                  className="flex-1"
-                  onClick={addScreen}
-                >
-                  Add More Screens
-                </Button>
-              )}
-              <Button
-                className="flex-1"
-                onClick={drawerMode === "add" ? handlePublish : handleSave}
-              >
-                {drawerMode === "add" ? "Publish" : "Save Change"}
-              </Button>
-            </div>
-          </div>
+          {renderForm(drawerMode === "edit")}
         </SheetContent>
       </Sheet>
 

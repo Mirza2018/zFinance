@@ -2,6 +2,7 @@ import AllImages from "@/assets/AllImgaes";
 import { X, Clock, CalendarDays, Flame } from "lucide-react";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 import picture from "../assets/pic.png";
+import { getImageUrl } from "@/redux/getBaseUrl";
 const engagementData = [
   { day: "Sun", minutes: 35 },
   { day: "Mon", minutes: 30 },
@@ -47,19 +48,29 @@ const UserDetailsModal = ({ user, onClose }: Props) => (
         <div className="flex justify-center mb-6">
           <div className="relative">
             {/* <div className="w-20 h-20 rounded-full bg-muted" /> */}
-            <img src={picture} className="w-20 h-20 rounded-full bg-muted" />
-            <span className="absolute bottom-1 right-1 w-3.5 h-3.5 bg-success rounded-full border-2 border-card" />
+            <img
+              src={getImageUrl(user?.profileImage) || "/placeholder.png"}
+              className="w-20 h-20 rounded-full bg-muted object-cover"
+            />
+            <span
+              className={`absolute bottom-1 right-1 w-3.5 h-3.5  rounded-full border-2 border-card ${user?.status == "active" ? "bg-success" : "bg-warning"}`}
+            />
           </div>
         </div>
 
         {/* Info rows */}
         <div className="space-y-0 divide-y divide-border">
           {[
-            ["Full Name", user.name],
-            ["User Name", user.username],
-            ["Email", user.email],
-            ["Date", "16 aug 2025"],
-            ["Plan", user.plan],
+            ["Full Name", user?.fullName],
+            ["User Name", user?.name],
+            ["Email", user?.email],
+            [
+              "Date",
+              user?.createdAt
+                ? new Date(user?.createdAt).toLocaleDateString()
+                : "",
+            ],
+            ["Plan", user?.plan],
           ].map(([label, value]) => (
             <div key={label} className="flex justify-between py-3">
               <span className="text-sm text-muted-foreground">{label}</span>
@@ -75,7 +86,7 @@ const UserDetailsModal = ({ user, onClose }: Props) => (
         {/* Analytics */}
         <div className="mt-6">
           <h3 className="text-base font-semibold text-foreground mb-4">
-            User Analytics • {user.name}
+            User Analytics • {user?.name}
           </h3>
           <div className="grid grid-cols-3 gap-3 mb-6">
             {[

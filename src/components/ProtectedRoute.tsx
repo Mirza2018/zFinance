@@ -89,8 +89,8 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
   // Show loading spinner while checking authorization
   if (isAuthorized === null) {
     return (
-      <div className="flex h-screen items-center justify-center bg-gray-50">
-        <Loader size="large" />
+      <div className="flex items-center justify-center h-screen  bg-gray-50">
+        <Loader className="size-20" size="large" />
       </div>
     );
   }

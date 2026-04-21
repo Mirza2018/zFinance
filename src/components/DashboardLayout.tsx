@@ -56,7 +56,7 @@ const DashboardLayout = () => {
         <div className="flex-1 flex flex-col min-w-0">
           <header className="h-14 flex items-center justify-between border-b border-border px-4 bg-card">
             <div className="flex items-center gap-3">
-              <SidebarTrigger />
+              <SidebarTrigger /> 
               <div className="flex items-center gap-2 text-sm text-muted-foreground">
                 <span>Dashboards</span>
                 <span>/</span>

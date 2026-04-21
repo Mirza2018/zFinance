@@ -52,7 +52,7 @@ const App = () => {
                 </ProtectedRoute>
               }
             >
-              <Route index element={<Navigate to="overview" replace />} />
+              <Route index element={<Navigate to="overview" replace />} />  
               <Route path="overview" element={<Overview />} />
               <Route path="users" element={<DashboardUsers />} />
               <Route path="topics" element={<Topics />} />

@@ -1,12 +1,44 @@
-import { LayoutDashboard, Users, Hash, BookOpen, HelpCircle, CreditCard, DollarSign, Megaphone, Settings, LogOut, ChevronDown, User, Lock, Info, Shield } from "lucide-react";
+import {
+  LayoutDashboard,
+  Users,
+  Hash,
+  BookOpen,
+  HelpCircle,
+  CreditCard,
+  DollarSign,
+  Megaphone,
+  Settings,
+  LogOut,
+  ChevronDown,
+  User,
+  Lock,
+  Info,
+  Shield,
+} from "lucide-react";
 import { NavLink } from "@/components/NavLink";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useState } from "react";
 import {
-  Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarFooter, useSidebar,
+  Sidebar,
+  SidebarContent,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarFooter,
+  useSidebar,
 } from "@/components/ui/sidebar";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import logo from "../assets/logo.svg";
+import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
+import { useDispatch, useSelector } from "react-redux";
+import { getImageUrl } from "@/redux/getBaseUrl";
+import { clearAuth } from "@/redux/slices/authSlice";
 
 const navItems = [
   { title: "Overview", url: "/dashboard/overview", icon: LayoutDashboard },
@@ -28,13 +60,18 @@ const settingsItems = [
 
 export function AppSidebar() {
   const { state } = useSidebar();
-  const navagate=useNavigate();
+  const dispatch = useDispatch();
+  const navagate = useNavigate();
   const collapsed = state === "collapsed";
   const location = useLocation();
   const isSettingsActive = location.pathname.startsWith("/dashboard/settings");
   const [settingsOpen, setSettingsOpen] = useState(isSettingsActive);
   const [popoverOpen, setPopoverOpen] = useState(false);
-
+  const userInfo = useSelector((state: any) => state.auth?.userInfo);
+  const handleLogout = () => {
+    dispatch(clearAuth());
+    navagate("/login");
+  };
   return (
     <Sidebar collapsible="icon" className="border-r border-sidebar-border">
       <div
@@ -146,23 +183,32 @@ export function AppSidebar() {
         className={` border-t border-sidebar-border ${collapsed ? "p-1" : "p-4"}`}
       >
         <div className="flex items-center gap-3">
-          <div className="size-9 aspect-square  rounded-full bg-muted flex items-center justify-center text-sm font-semibold text-foreground">
+          {/* <div className="size-9 aspect-square  rounded-full bg-muted flex items-center justify-center text-sm font-semibold text-foreground">
             EA
-          </div>
+          </div> */}
+
+          <Avatar className="size-9">
+            <AvatarImage
+              src={getImageUrl(userInfo?.profileImage)}
+              alt="Profile Image"
+            />
+            <AvatarFallback> {userInfo?.fullName?.charAt(0)}</AvatarFallback>
+            {/* <AvatarBadge className="bg-green-600 dark:bg-green-800" /> */}
+          </Avatar>
           {!collapsed && (
             <>
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-medium text-foreground truncate">
-                  Easin Arafat
+                  {userInfo?.fullName}
                 </p>
-                <p className="text-xs text-muted-foreground">Account</p>
+                <p className="text-xs text-muted-foreground">Admin</p>
               </div>
-              <NavLink
-                to="/login"
-                className="text-destructive hover:text-destructive/80"
+              <p
+                onClick={handleLogout}
+                className="text-destructive hover:text-destructive/80 cursor-pointer"
               >
                 <LogOut size={20} />
-              </NavLink>
+              </p>
             </>
           )}
         </div>
