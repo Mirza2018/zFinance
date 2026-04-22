@@ -34,7 +34,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import logo from "../assets/logo.svg";
+import logo from "../assets/Logo.svg";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 import { useDispatch, useSelector } from "react-redux";
 import { getImageUrl } from "@/redux/getBaseUrl";
