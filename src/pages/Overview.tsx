@@ -94,17 +94,17 @@ const Overview = () => {
         <StatCard
           icon={usersIcon}
           label="Total Users"
-          value={overview ? String(overview.totalUsers) : "—"}
+          value={overview ? String(overview?.totalUsers) : "—"}
         />
         <StatCard
           icon={subscriptionIcon}
           label="Subscription Users"
-          value={overview ? String(overview.totalSubscriptionUsers) : "—"}
+          value={overview ? String(overview?.totalSubscriptionUsers) : "—"}
         />
         <StatCard
           icon={earningsIcon}
           label="Total Earnings"
-          value={overview ? `$${overview.totalEarnings.toFixed(2)}` : "—"}
+          value={overview ? `$${overview?.totalEarnings.toFixed(2)}` : "—"}
         />
       </div>
 
@@ -259,26 +259,26 @@ const Overview = () => {
                     <td className="px-4 py-3 text-sm">
                       <div className="flex items-center gap-2">
                         <div className="w-7 h-7 rounded-full bg-muted overflow-hidden shrink-0">
-                          {u.profileImage ? (
+                          {u?.profileImage ? (
                             <img
-                              src={getImageUrl(u.profileImage)}
-                              alt={u.name}
+                              src={getImageUrl(u?.profileImage)}
+                              alt={u?.name}
                               className="w-full h-full object-cover"
                             />
                           ) : (
                             <div className="w-full h-full bg-primary/20 flex items-center justify-center text-xs font-bold text-primary">
-                              {u.name.charAt(0).toUpperCase()}
+                              {u?.name.charAt(0).toUpperCase()}
                             </div>
                           )}
                         </div>
-                        <span className="text-foreground">{u.name}</span>
+                        <span className="text-foreground">{u?.name}</span>
                       </div>
                     </td>
                     <td className="px-4 py-3 text-sm text-muted-foreground">
-                      {u.email}
+                      {u?.email}
                     </td>
                     <td className="px-4 py-3 text-sm text-muted-foreground">
-                      {new Date(u.createdAt).toLocaleDateString("en-GB", {
+                      {new Date(u?.createdAt).toLocaleDateString("en-GB", {
                         day: "2-digit",
                         month: "short",
                         year: "numeric",

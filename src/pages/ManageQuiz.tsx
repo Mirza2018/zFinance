@@ -114,6 +114,7 @@ type DrawerMode = "view" | "add" | "edit" | null;
 const ManageQuiz = () => {
   // ── API hooks ──────────────────────────────────────────────────────────────
   const [topicFilter, setTopicFilter] = useState<string | null>(null);
+  const [open, setOpen] = useState(false);
 
   function cleanQueryParams(obj: Record<string, any>): Record<string, any> {
     return Object.fromEntries(
@@ -125,7 +126,7 @@ const ManageQuiz = () => {
     // limit: rowsPerPage,
     // ...(searchQuery && { searchTerm: searchQuery }),
     // ...(selectedStatus !== "all" && { status: selectedStatus }),
-    ...(topicFilter !== "all" && { plan: topicFilter }),
+    ...(topicFilter !== "all" && { topicId: topicFilter }),
   };
 
   const { data: quizzesRes, isLoading: quizzesLoading } = useGetAllQuizzesQuery(
@@ -165,9 +166,6 @@ const ManageQuiz = () => {
   ]);
 
   // ── Derived ────────────────────────────────────────────────────────────────
-  const filtered = topicFilter
-    ? quizzes.filter((q) => q.lessonId._id === topicFilter)
-    : quizzes;
 
   const selectedLesson = lessons.find((l) => l._id === formLessonId);
 
@@ -536,32 +534,44 @@ const ManageQuiz = () => {
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
           <h1 className="text-2xl font-bold text-foreground">Manage Quiz</h1>
-          <Popover>
+
+          <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger asChild>
-              <button className="p-1.5 hover:bg-muted rounded-lg transition-colors">
+              <button
+                onClick={() => setOpen(true)}
+                className="p-1.5 hover:bg-muted rounded-lg transition-colors"
+              >
                 <Filter size={18} className="text-muted-foreground" />
               </button>
             </PopoverTrigger>
+
             <PopoverContent className="w-56 p-2" align="start">
               <button
-                onClick={() => setTopicFilter(null)}
+                onClick={() => {
+                  setTopicFilter(null);
+                  setOpen(false); // 👈 close popover
+                }}
                 className={`w-full text-left px-3 py-1.5 rounded text-sm ${
                   !topicFilter ? "bg-muted font-medium" : "hover:bg-muted"
                 }`}
               >
                 All Topics
               </button>
-              {topics.map((t) => (
+
+              {topics?.map((t) => (
                 <button
-                  key={t._id}
-                  onClick={() => setTopicFilter(t._id)}
+                  key={t?._id}
+                  onClick={() => {
+                    setTopicFilter(t?._id);
+                    setOpen(false); // 👈 close popover
+                  }}
                   className={`w-full text-left px-3 py-1.5 rounded text-sm truncate ${
-                    topicFilter === t._id
+                    topicFilter === t?._id
                       ? "bg-muted font-medium"
                       : "hover:bg-muted"
                   }`}
                 >
-                  {t.title}
+                  {t?.title}
                 </button>
               ))}
             </PopoverContent>
@@ -596,7 +606,7 @@ const ManageQuiz = () => {
                   Loading quizzes…
                 </TableCell>
               </TableRow>
-            ) : filtered.length === 0 ? (
+            ) : quizzes.length === 0 ? (
               <TableRow>
                 <TableCell
                   colSpan={7}
@@ -606,27 +616,27 @@ const ManageQuiz = () => {
                 </TableCell>
               </TableRow>
             ) : (
-              filtered.map((q, i) => (
+              quizzes?.map((q, i) => (
                 <TableRow key={q._id}>
                   <TableCell className="text-muted-foreground">
-                    # {(pagination.page - 1) * pagination.limit + i + 1}
+                    # {(pagination?.page - 1) * pagination?.limit + i + 1}
                   </TableCell>
                   <TableCell className="font-medium">
-                    {q.lessonId.title}
+                    {q?.lessonId?.title}
                   </TableCell>
                   <TableCell>
                     <Badge
                       variant={
-                        q.lessonId.plan === "free" ? "secondary" : "default"
+                        q?.lessonId?.plan === "free" ? "secondary" : "default"
                       }
                     >
-                      {capitalize(q.lessonId.plan)}
+                      {capitalize(q?.lessonId?.plan)}
                     </Badge>
                   </TableCell>
                   <TableCell className="max-w-[200px] truncate">
-                    {q.title}
+                    {q?.title}
                   </TableCell>
-                  <TableCell>{q.questions.length} Question(s)</TableCell>
+                  <TableCell>{q?.questions.length} Question(s)</TableCell>
                   <TableCell>
                     <Button
                       size="sm"
@@ -648,7 +658,7 @@ const ManageQuiz = () => {
                           Edit
                         </DropdownMenuItem>
                         <DropdownMenuItem
-                          onClick={() => handleDelete(q._id)}
+                          onClick={() => handleDelete(q?._id)}
                           className="text-destructive"
                         >
                           Delete
@@ -706,22 +716,22 @@ const ManageQuiz = () => {
                   className="space-y-3 border border-border rounded-xl p-4"
                 >
                   <p className="font-semibold text-sm">
-                    Q{i + 1}. {q.question}
+                    Q{i + 1}. {q?.question}
                   </p>
 
                   <div className="space-y-1">
-                    {q.options.map((opt) => (
+                    {q?.options.map((opt) => (
                       <div
                         key={opt.key}
                         className={`flex items-center gap-2 py-1 px-2 rounded-lg text-sm ${
-                          opt.key === q.correctAnswer
+                          opt.key === q?.correctAnswer
                             ? "bg-green-50 dark:bg-green-950 text-green-700 dark:text-green-300 font-medium"
                             : "text-muted-foreground"
                         }`}
                       >
                         <span className="font-medium">{opt.key}.</span>
                         {opt.text}
-                        {opt.key === q.correctAnswer && (
+                        {opt.key === q?.correctAnswer && (
                           <span className="ml-auto text-xs">✓ Correct</span>
                         )}
                       </div>
@@ -734,7 +744,7 @@ const ManageQuiz = () => {
                         Correct Feedback
                       </p>
                       <p className="text-sm text-muted-foreground">
-                        {q.rightFeedback}
+                        {q?.rightFeedback}
                       </p>
                     </div>
                     <div>
@@ -742,7 +752,7 @@ const ManageQuiz = () => {
                         Wrong Feedback
                       </p>
                       <p className="text-sm text-muted-foreground">
-                        {q.wrongFeedback}
+                        {q?.wrongFeedback}
                       </p>
                     </div>
                     <div>
@@ -750,7 +760,7 @@ const ManageQuiz = () => {
                         Explanation
                       </p>
                       <p className="text-sm text-muted-foreground">
-                        {q.explanation}
+                        {q?.explanation}
                       </p>
                     </div>
                   </div>

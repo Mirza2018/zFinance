@@ -4,7 +4,10 @@ import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import AuthLayout from "@/components/AuthLayout";
 import authImg from "@/assets/auth-verify.png";
-import { useUserVerifyOTPMutation } from "@/redux/api/authApi";
+import {
+  useUserResendVerifyOTPMutation,
+  useUserVerifyOTPMutation,
+} from "@/redux/api/authApi";
 import { useDispatch, useSelector } from "react-redux";
 import { RootState } from "@/redux/store";
 import { jwtDecode } from "jwt-decode";
@@ -19,6 +22,7 @@ import { cn } from "@/lib/utils";
 
 const VerifyOtp = () => {
   const [otpVarify] = useUserVerifyOTPMutation();
+  const [resendOtp] = useUserResendVerifyOTPMutation();
   // const [resendOtp] = useUserResendVerifyOTPMutation();
   const dispatch = useDispatch();
   const [isLoading, setIsLoading] = useState(false);
@@ -117,6 +121,30 @@ const VerifyOtp = () => {
       setIsLoading(false);
     }
   };
+  const handleResend = async () => {
+    const toastId = toast.loading("OTP is sending..");
+
+    const payload = {
+      purpose: "reset-password",
+    };
+    try {
+      const res = await resendOtp(payload).unwrap();
+      toast.success(res?.message || "OTP is send to you Email please check", {
+        id: toastId,
+        duration: 2000,
+      });
+    } catch (error: any) {
+      toast.error(
+        error?.data?.message ||
+          error?.error ||
+          "An error occurred during resend otp",
+        {
+          id: toastId,
+          duration: 2000,
+        },
+      );
+    }
+  };
 
   return (
     <AuthLayout illustration={authImg}>
@@ -177,6 +205,7 @@ const VerifyOtp = () => {
         <p className="text-center text-sm text-muted-foreground">
           If you didn't receive a code,{" "}
           <button
+            onClick={handleResend}
             type="button"
             className="font-semibold text-primary underline"
           >

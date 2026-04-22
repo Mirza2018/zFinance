@@ -54,6 +54,21 @@ export const adminApi = baseApi.injectEndpoints({
       }),
       providesTags: [tagTypes.users],
     }),
+    getUserDetails: build.query<Response, any>({
+      query: (id) => ({
+        url: `/users/details/${id}`,
+        method: "GET",
+      }),
+      providesTags: [tagTypes.users],
+    }),
+
+    deleteUser: build.mutation<Response, any>({
+      query: (id) => ({
+        url: `/users/${id}`,
+        method: "DELETE",
+      }),
+      invalidatesTags: [tagTypes.users],
+    }),
 
     ////topics
 
@@ -351,6 +366,8 @@ export const {
   useDeleteFaqMutation,
   // Users//
   useGetAllUsersQuery,
+  useLazyGetUserDetailsQuery,
+  useDeleteUserMutation,
   ////topics
   useGetAllTopicsQuery,
   useGetTopicDetailsQuery,

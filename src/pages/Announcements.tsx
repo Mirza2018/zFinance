@@ -131,7 +131,7 @@ const Announcements = () => {
             </label>
             {iconFile && (
               <p className="text-xs text-muted-foreground mt-1 text-center truncate">
-                {iconFile.name}
+                {iconFile?.name}
               </p>
             )}
           </div>
@@ -180,15 +180,15 @@ const Announcements = () => {
           ) : (
             announcements.map((a) => (
               <div
-                key={a._id}
+                key={a?._id}
                 className="bg-card border border-border rounded-xl p-4 flex items-start gap-3"
               >
                 {/* Icon */}
                 <div className="w-10 h-10 rounded-lg bg-amber-100 flex items-center justify-center shrink-0 overflow-hidden">
-                  {a.icon ? (
+                  {a?.icon ? (
                     <img
-                      src={getImageUrl(a.icon)}
-                      alt={a.title}
+                      src={getImageUrl(a?.icon)}
+                      alt={a?.title}
                       className="w-full h-full object-contain p-1"
                     />
                   ) : (
@@ -199,16 +199,16 @@ const Announcements = () => {
                 {/* Content */}
                 <div className="flex-1 min-w-0">
                   <p className="font-semibold text-sm text-foreground">
-                    {a.title}
+                    {a?.title}
                   </p>
                   <p className="text-xs text-muted-foreground line-clamp-2 mt-0.5">
-                    {a.description}
+                    {a?.description}
                   </p>
                 </div>
 
                 {/* Delete */}
                 <button
-                  onClick={() => handleDelete(a._id)}
+                  onClick={() => handleDelete(a?._id)}
                   className="text-destructive hover:text-destructive/80 shrink-0"
                 >
                   <Trash2 size={18} />

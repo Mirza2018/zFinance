@@ -114,9 +114,9 @@ export default function Topics() {
 
   const openEdit = (topic: TopicFromApi) => {
     setEditTopic(topic);
-    setFormTitle(topic.title);
+    setFormTitle(topic?.title);
     setIconFile(null);
-    setIconPreview(getImageUrl(topic.icon));
+    setIconPreview(getImageUrl(topic?.icon));
     setEditOpen(true);
   };
 
@@ -138,7 +138,7 @@ export default function Topics() {
     if (!formTitle.trim()) return toast.error("Please enter a title");
     const fd = buildFormData(formTitle.trim(), iconFile);
     try {
-      await updateTopic({ id: editTopic._id, data: fd }).unwrap();
+      await updateTopic({ id: editTopic?._id, data: fd }).unwrap();
       toast.success("Topic updated successfully");
       setEditOpen(false);
       setEditTopic(null);
@@ -244,19 +244,19 @@ export default function Topics() {
                 </TableCell>
               </TableRow>
             ) : (
-              topics.map((topic) => (
-                <TableRow key={topic._id}>
-                  <TableCell className="font-medium">{topic.title}</TableCell>
+              topics?.map((topic) => (
+                <TableRow key={topic?._id}>
+                  <TableCell className="font-medium">{topic?.title}</TableCell>
                   <TableCell>
                     <img
-                      src={getImageUrl(topic.icon)}
-                      alt={topic.title}
+                      src={getImageUrl(topic?.icon)}
+                      alt={topic?.title}
                       className="w-9 h-9 object-contain rounded-lg bg-muted p-1"
                     />
                   </TableCell>
-                  <TableCell>{topic.totalLesson} lesson(s)</TableCell>
+                  <TableCell>{topic?.totalLesson} lesson(s)</TableCell>
                   <TableCell className="text-muted-foreground">
-                    {formatDate(topic.createdAt)}
+                    {formatDate(topic?.createdAt)}
                   </TableCell>
                   <TableCell className="text-right">
                     <DropdownMenu>
@@ -271,7 +271,7 @@ export default function Topics() {
                         </DropdownMenuItem>
                         <DropdownMenuItem
                           className="text-destructive"
-                          onClick={() => handleDelete(topic._id)}
+                          onClick={() => handleDelete(topic?._id)}
                         >
                           Delete
                         </DropdownMenuItem>

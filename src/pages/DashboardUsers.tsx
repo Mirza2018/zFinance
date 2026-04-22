@@ -1,123 +1,162 @@
+"use client";
+
 import { useState } from "react";
-import {
-  MoreVertical,
-  Search,
-  Filter,
-  ChevronLeft,
-  ChevronRight,
-} from "lucide-react";
+import { MoreVertical, Search, Filter } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import UserDetailsModal from "@/components/UserDetailsModal";
-import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
-import picture from "../assets/pic.png";
-import { useGetAllUsersQuery } from "@/redux/api/adminApi";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
 } from "@/components/ui/select";
-import { getImageUrl } from "@/redux/getBaseUrl";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import UserDetailsModal from "@/components/UserDetailsModal";
+import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
+import { toast } from "sonner";
+import { getImageUrl } from "@/redux/getBaseUrl"; // keep your existing import
+import {
+  useGetAllUsersQuery,
+  useLazyGetUserDetailsQuery,
+  useDeleteUserMutation,
+} from "@/redux/api/adminApi"; // adjust path
 
-const allUsers = Array.from({ length: 80 }, (_, i) => ({
-  id: `#CM980${i + 1}`,
-  name: "Natali Craig",
-  email: "Tanvirahmed76@gmail.com",
-  username: "tanver.ahmead.santo.1/",
-  date: "Just now",
-  plan: i % 3 === 0 ? "Premium" : i % 3 === 1 ? "Free" : "Deluxe",
-}));
+// ─── Types ────────────────────────────────────────────────────────────────────
 
-const ITEMS_PER_PAGE = 15;
+interface UserFromApi {
+  _id: string;
+  fullName: string;
+  name: string;
+  email: string;
+  profileImage: string;
+  plan: string;
+  status: string;
+  createdAt: string;
+}
+
+const usersPlan = [
+  { name: "Premium", value: "premium" },
+  { name: "Deluxe", value: "deluxe" },
+  { name: "Free", value: "free" },
+];
+
+function cleanQueryParams(obj: Record<string, any>): Record<string, any> {
+  return Object.fromEntries(
+    Object.entries(obj).filter(([, v]) => v != null && v !== ""),
+  );
+}
+
+// ─── Component ────────────────────────────────────────────────────────────────
 
 const DashboardUsers = () => {
+  // ── Filters / pagination state ─────────────────────────────────────────────
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [userFilter, setUserFilter] = useState<string | null>(null);
+  const [searchTerm, setSearchTerm] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState("15");
-  const [searchTerm, setSearchTerm] = useState("");
-  function cleanQueryParams(obj: Record<string, any>): Record<string, any> {
-    return Object.fromEntries(
-      Object.entries(obj).filter(([, value]) => value != null && value !== ""),
-    );
-  }
-  const params = {
-    page: currentPage,
-    limit: rowsPerPage,
-    ...(searchTerm && { searchTerm: searchTerm }),
-  };
 
-  const { data, isLoading } = useGetAllUsersQuery(cleanQueryParams(params));
-
-  const usersData = data?.data || [];
-  const pagination = data?.meta;
-  const totalPages = pagination?.totalPage || 1;
-
-  const [users, setUsers] = useState(allUsers);
-  const [page, setPage] = useState(1);
-  const [search, setSearch] = useState("");
-  const [filterOpen, setFilterOpen] = useState(false);
-  const [filterPlan, setFilterPlan] = useState<string | null>(null);
-  const [selectedUser, setSelectedUser] = useState<(typeof allUsers)[0] | null>(
-    null,
-  );
-  const [menuOpen, setMenuOpen] = useState<number | null>(null);
+  // ── Action state ───────────────────────────────────────────────────────────
+  const [menuOpen, setMenuOpen] = useState<string | null>(null);
+  const [selectedUser, setSelectedUser] = useState<any | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleteId, setDeleteId] = useState<string | null>(null);
 
+  // ── API hooks ──────────────────────────────────────────────────────────────
+  const { data, isLoading } = useGetAllUsersQuery(
+    cleanQueryParams({
+      page: currentPage,
+      limit: rowsPerPage,
+      searchTerm: searchTerm || undefined,
+      plan: userFilter || undefined,
+    }),
+  );
+
+  const [getUserDetails, { isFetching: isLoadingDetails }] =
+    useLazyGetUserDetailsQuery();
+  const [deleteUser] = useDeleteUserMutation();
+
+  const usersData: UserFromApi[] = data?.data ?? [];
+  const pagination = data?.meta;
+  const totalPages = pagination?.totalPage ?? 1;
+
+  // ── Handlers ───────────────────────────────────────────────────────────────
+  const handleView = async (userId: string) => {
+    setMenuOpen(null);
+    try {
+      const res = await getUserDetails(userId).unwrap();
+      setSelectedUser(res.data);
+    } catch {
+      toast.error("Failed to load user details");
+    }
+  };
+
   const handleDelete = (id: string) => {
+    setMenuOpen(null);
     setDeleteId(id);
     setDeleteOpen(true);
   };
 
-  const confirmDelete = () => {
-    if (deleteId) setUsers((prev) => prev.filter((u) => u.id !== deleteId));
-    setDeleteOpen(false);
-    setDeleteId(null);
+  const confirmDelete = async () => {
+    if (!deleteId) return;
+    try {
+      await deleteUser(deleteId).unwrap();
+      toast.success("User deleted successfully");
+    } catch {
+      toast.error("Failed to delete user");
+    } finally {
+      setDeleteOpen(false);
+      setDeleteId(null);
+    }
   };
 
-  const filtered = users.filter((u) => {
-    const matchesSearch =
-      u.name.toLowerCase().includes(search.toLowerCase()) ||
-      u.email.toLowerCase().includes(search.toLowerCase());
-    const matchesPlan = !filterPlan || u.plan === filterPlan;
-    return matchesSearch && matchesPlan;
-  });
-
-  const paginated = filtered.slice(
-    (page - 1) * ITEMS_PER_PAGE,
-    page * ITEMS_PER_PAGE,
-  );
-
+  // ── Render ─────────────────────────────────────────────────────────────────
   return (
     <div className="space-y-4">
+      {/* Header row */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <h1 className="text-xl font-semibold text-foreground">All Users</h1>
-          <div className="relative">
-            <button
-              onClick={() => setFilterOpen(!filterOpen)}
-              className="p-2 rounded-lg hover:bg-muted text-muted-foreground"
-            >
-              <Filter size={18} />
-            </button>
-            {filterOpen && (
-              <div className="absolute left-0 top-10 bg-card border border-border rounded-lg shadow-lg z-50 py-1 w-40">
-                {[null, "Free", "Premium", "Deluxe"].map((p) => (
-                  <button
-                    key={p ?? "all"}
-                    onClick={() => {
-                      setFilterPlan(p);
-                      setFilterOpen(false);
-                      setPage(1);
-                    }}
-                    className={`w-full text-left px-4 py-2 text-sm hover:bg-muted ${filterPlan === p ? "text-primary font-medium" : "text-foreground"}`}
-                  >
-                    {p ?? "All Users"}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
+
+          {/* Plan filter */}
+          <Popover open={filterOpen} onOpenChange={setFilterOpen}>
+            <PopoverTrigger asChild>
+              <button className="p-1.5 hover:bg-muted rounded-lg transition-colors">
+                <Filter size={18} className="text-muted-foreground" />
+              </button>
+            </PopoverTrigger>
+            <PopoverContent className="w-44 p-2" align="start">
+              <button
+                onClick={() => {
+                  setUserFilter(null);
+                  setCurrentPage(1);
+                  setFilterOpen(false);
+                }}
+                className={`w-full text-left px-3 py-1.5 rounded text-sm ${!userFilter ? "bg-muted font-medium" : "hover:bg-muted"}`}
+              >
+                All Users
+              </button>
+              {usersPlan.map((t) => (
+                <button
+                  key={t.value}
+                  onClick={() => {
+                    setUserFilter(t.value);
+                    setCurrentPage(1);
+                    setFilterOpen(false);
+                  }}
+                  className={`w-full text-left px-3 py-1.5 rounded text-sm ${userFilter === t.value ? "bg-muted font-medium" : "hover:bg-muted"}`}
+                >
+                  {t.name}
+                </button>
+              ))}
+            </PopoverContent>
+          </Popover>
         </div>
+
+        {/* Search */}
         <div className="relative w-full sm:w-64">
           <Search
             size={16}
@@ -125,7 +164,6 @@ const DashboardUsers = () => {
           />
           <input
             value={searchTerm}
-            // onChange={(e) => setSearchQuery(e.target.value)}
             onChange={(e) => {
               setSearchTerm(e.target.value);
               setCurrentPage(1);
@@ -136,17 +174,19 @@ const DashboardUsers = () => {
         </div>
       </div>
 
+      {/* Table */}
       <div className="bg-card rounded-xl border border-border overflow-hidden">
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto pb-20">
           <table className="w-full">
             <thead>
               <tr className="border-b border-border">
                 {[
-                  "Serial",
+                  "#",
                   "User",
                   "Email",
-                  "User Name",
+                  "Username",
                   "Date & Time",
+                  "Plan",
                   "Action",
                 ].map((h) => (
                   <th
@@ -159,82 +199,129 @@ const DashboardUsers = () => {
               </tr>
             </thead>
             <tbody>
-              {usersData?.map((u, i) => (
-                <tr
-                  key={u?._id}
-                  className="border-b border-border last:border-0 hover:bg-muted/50"
-                >
-                  <td className="px-4 py-3 text-sm text-muted-foreground">
-                    {/* {u?._id} */}
-                    {(pagination.page - 1) * pagination.limit + i + 1}
-                  </td>
-                  <td className="px-4 py-3 text-sm flex items-center gap-2">
-                    {/* <div className="w-7 h-7 rounded-full bg-muted shrink-0" /> */}
-                    <img
-                      src={getImageUrl(u?.profileImage) || "/placeholder.png"}
-                      alt=""
-                      className="size-7 object-cover aspect-square rounded-full bg-muted "
-                    />
-                    <span className="text-foreground capitalize">
-                      {u?.fullName}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3 text-sm text-muted-foreground">
-                    {u?.email}
-                  </td>
-                  <td className="px-4 py-3 text-sm text-muted-foreground">
-                    {u?.name}
-                  </td>
-                  <td className="px-4 py-3 text-sm text-muted-foreground">
-                    {u?.createdAt && new Date(u?.createdAt).toLocaleString()}
-                  </td>
-                  <td className="px-4 py-3 text-sm relative">
-                    <button
-                      onClick={() => setMenuOpen(menuOpen === i ? null : i)}
-                      className="p-1 rounded hover:bg-muted"
-                    >
-                      <MoreVertical
-                        size={16}
-                        className="text-muted-foreground"
-                      />
-                    </button>
-                    {menuOpen === i && (
-                      <div className="absolute right-4 top-10 bg-card border border-border rounded-lg shadow-lg z-50 py-1 w-28">
-                        <button
-                          onClick={() => {
-                            setSelectedUser(u);
-                            setMenuOpen(null);
-                          }}
-                          className="w-full text-left px-4 py-2 text-sm hover:bg-muted text-foreground"
-                        >
-                          View
-                        </button>
-                        <button
-                          onClick={() => {
-                            handleDelete(u.id);
-                            setMenuOpen(null);
-                          }}
-                          className="w-full text-left px-4 py-2 text-sm hover:bg-muted text-destructive"
-                        >
-                          Delete
-                        </button>
-                      </div>
-                    )}
+              {isLoading ? (
+                <tr>
+                  <td
+                    colSpan={7}
+                    className="text-center py-10 text-sm text-muted-foreground"
+                  >
+                    Loading users…
                   </td>
                 </tr>
-              ))}
+              ) : usersData.length === 0 ? (
+                <tr>
+                  <td
+                    colSpan={7}
+                    className="text-center py-10 text-sm text-muted-foreground"
+                  >
+                    No users found.
+                  </td>
+                </tr>
+              ) : (
+                usersData.map((u, i) => (
+                  <tr
+                    key={u?._id}
+                    className="border-b border-border last:border-0 hover:bg-muted/50"
+                  >
+                    {/* Serial */}
+                    <td className="px-4 py-3 text-sm text-muted-foreground">
+                      {pagination
+                        ? (pagination.page - 1) * pagination.limit + i + 1
+                        : i + 1}
+                    </td>
+
+                    {/* User */}
+                    <td className="px-4 py-3 text-sm">
+                      <div className="flex items-center gap-2">
+                        <div className="w-7 h-7 rounded-full bg-muted overflow-hidden shrink-0">
+                          {u?.profileImage ? (
+                            <img
+                              src={getImageUrl(u?.profileImage)}
+                              alt={u?.fullName}
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            <div className="w-full h-full bg-primary/20 flex items-center justify-center text-xs font-bold text-primary">
+                              {(u?.fullName || u?.name).charAt(0).toUpperCase()}
+                            </div>
+                          )}
+                        </div>
+                        <span className="text-foreground capitalize">
+                          {u?.fullName || u?.name}
+                        </span>
+                      </div>
+                    </td>
+
+                    {/* Email */}
+                    <td className="px-4 py-3 text-sm text-muted-foreground">
+                      {u?.email}
+                    </td>
+
+                    {/* Username */}
+                    <td className="px-4 py-3 text-sm text-muted-foreground">
+                      {u?.name}
+                    </td>
+
+                    {/* Date */}
+                    <td className="px-4 py-3 text-sm text-muted-foreground">
+                      {new Date(u?.createdAt).toLocaleString()}
+                    </td>
+
+                    {/* Plan */}
+                    <td className="px-4 py-3 text-sm capitalize text-muted-foreground">
+                      {u?.plan}
+                    </td>
+
+                    {/* Action */}
+                    <td className="px-4 py-3 text-sm relative">
+                      <button
+                        onClick={() =>
+                          setMenuOpen(menuOpen === u?._id ? null : u?._id)
+                        }
+                        className="p-1 rounded hover:bg-muted"
+                      >
+                        <MoreVertical
+                          size={16}
+                          className="text-muted-foreground"
+                        />
+                      </button>
+                      {menuOpen === u?._id && (
+                        <div className="absolute right-4 top-10 bg-card border border-border rounded-lg shadow-lg z-50 py-1 w-28">
+                          <button
+                            onClick={() => handleView(u?._id)}
+                            disabled={isLoadingDetails}
+                            className="w-full text-left px-4 py-2 text-sm hover:bg-muted text-foreground disabled:opacity-50"
+                          >
+                            {isLoadingDetails ? "Loading…" : "View"}
+                          </button>
+                          <button
+                            onClick={() => handleDelete(u?._id)}
+                            className="w-full text-left px-4 py-2 text-sm hover:bg-muted text-destructive"
+                          >
+                            Delete
+                          </button>
+                        </div>
+                      )}
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>
       </div>
 
       {/* Pagination */}
-
-      <div className="flex items-center justify-end gap-4 p-4 border-t border-[#E5E5E5]">
-        {/* Rows per page */}
+      <div className="flex items-center justify-end gap-4 p-4 border-t border-border">
         <div className="flex items-center gap-2">
-          <span className="text-sm text-[#6B7280]">Rows per page</span>
-          <Select value={rowsPerPage} onValueChange={(v) => setRowsPerPage(v)}>
+          <span className="text-sm text-muted-foreground">Rows per page</span>
+          <Select
+            value={rowsPerPage}
+            onValueChange={(v) => {
+              setRowsPerPage(v);
+              setCurrentPage(1);
+            }}
+          >
             <SelectTrigger className="w-[70px] h-8 text-white bg-primary">
               {rowsPerPage}
             </SelectTrigger>
@@ -245,15 +332,10 @@ const DashboardUsers = () => {
             </SelectContent>
           </Select>
         </div>
-
-        {/* Page info */}
-        <span className="text-sm text-[#6B7280]">
+        <span className="text-sm text-muted-foreground">
           Page {currentPage} of {totalPages}
         </span>
-
-        {/* Pagination buttons */}
         <div className="flex items-center gap-1">
-          {/* First */}
           <Button
             variant="outline"
             size="icon"
@@ -263,8 +345,6 @@ const DashboardUsers = () => {
           >
             {"<<"}
           </Button>
-
-          {/* Previous */}
           <Button
             variant="outline"
             size="icon"
@@ -274,8 +354,6 @@ const DashboardUsers = () => {
           >
             {"<"}
           </Button>
-
-          {/* Next */}
           <Button
             variant="outline"
             size="icon"
@@ -285,8 +363,6 @@ const DashboardUsers = () => {
           >
             {">"}
           </Button>
-
-          {/* Last */}
           <Button
             variant="outline"
             size="icon"
@@ -299,13 +375,13 @@ const DashboardUsers = () => {
         </div>
       </div>
 
+      {/* Modals */}
       {selectedUser && (
         <UserDetailsModal
           user={selectedUser}
           onClose={() => setSelectedUser(null)}
         />
       )}
-
       <DeleteConfirmDialog
         open={deleteOpen}
         onOpenChange={setDeleteOpen}

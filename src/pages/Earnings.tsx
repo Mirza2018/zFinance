@@ -111,8 +111,8 @@ const Earnings = () => {
                 </TableCell>
               </TableRow>
             ) : (
-              earnings.map((row, i) => (
-                <TableRow key={row._id}>
+              earnings?.map((row, i) => (
+                <TableRow key={row?._id}>
                   {/* Serial */}
                   <TableCell className="text-muted-foreground">
                     {i + 1}
@@ -122,24 +122,24 @@ const Earnings = () => {
                   <TableCell>
                     <div className="flex items-center gap-2">
                       <div className="w-7 h-7 rounded-full bg-muted overflow-hidden shrink-0">
-                        {row.user?.profileImage ? (
+                        {row?.user?.profileImage ? (
                           <img
-                            src={getImageUrl(row.user.profileImage)}
-                            alt={row.user.name}
+                            src={getImageUrl(row?.user.profileImage)}
+                            alt={row?.user.name}
                             className="w-full h-full object-cover"
                           />
                         ) : (
                           <div className="w-full h-full bg-primary/20 flex items-center justify-center text-xs font-bold text-primary">
-                            {row.user?.name?.charAt(0).toUpperCase() ?? "?"}
+                            {row?.user?.name?.charAt(0).toUpperCase() ?? "?"}
                           </div>
                         )}
                       </div>
                       <div className="min-w-0">
                         <p className="text-sm font-semibold text-foreground truncate">
-                          {row.user?.name ?? "—"}
+                          {row?.user?.name ?? "—"}
                         </p>
                         <p className="text-xs text-muted-foreground truncate">
-                          {row.user?.email ?? ""}
+                          {row?.user?.email ?? ""}
                         </p>
                       </div>
                     </div>
@@ -149,34 +149,34 @@ const Earnings = () => {
                   <TableCell>
                     <Badge
                       variant={
-                        row.subscriptionPlanName === "premium"
+                        row?.subscriptionPlanName === "premium"
                           ? "default"
                           : "outline"
                       }
                     >
-                      {capitalize(row.subscriptionPlanName)}
+                      {capitalize(row?.subscriptionPlanName)}
                     </Badge>
                   </TableCell>
 
                   {/* Duration */}
                   <TableCell className="text-muted-foreground">
-                    {row.durationInMonths} Month
-                    {row.durationInMonths > 1 ? "s" : ""}
+                    {row?.durationInMonths} Month
+                    {row?.durationInMonths > 1 ? "s" : ""}
                   </TableCell>
 
                   {/* Original amount */}
                   <TableCell className="text-muted-foreground line-through">
-                    ${row.originalAmount.toFixed(2)}
+                    ${row?.originalAmount.toFixed(2)}
                   </TableCell>
 
                   {/* Discount */}
                   <TableCell>
-                    {row.discountAmount > 0 ? (
+                    {row?.discountAmount > 0 ? (
                       <span className="text-green-600 text-sm font-medium">
-                        −${row.discountAmount.toFixed(2)}
-                        {row.discountCode && (
+                        −${row?.discountAmount.toFixed(2)}
+                        {row?.discountCode && (
                           <span className="ml-1 text-xs text-muted-foreground">
-                            ({row.discountCode})
+                            ({row?.discountCode})
                           </span>
                         )}
                       </span>
@@ -187,33 +187,33 @@ const Earnings = () => {
 
                   {/* Final amount */}
                   <TableCell className="font-semibold text-foreground">
-                    ${row.finalAmount.toFixed(2)}
+                    ${row?.finalAmount.toFixed(2)}
                   </TableCell>
 
                   {/* Date */}
                   <TableCell className="text-muted-foreground text-xs whitespace-nowrap">
-                    {formatDate(row.purchaseDate)}
+                    {formatDate(row?.purchaseDate)}
                   </TableCell>
 
                   {/* Status */}
                   <TableCell>
                     <Badge
                       variant={
-                        row.status === "success" ? "default" : "secondary"
+                        row?.status === "success" ? "default" : "secondary"
                       }
                       className={
-                        row.status === "success"
+                        row?.status === "success"
                           ? "bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-300 border-0"
                           : ""
                       }
                     >
-                      {capitalize(row.status)}
+                      {capitalize(row?.status)}
                     </Badge>
                   </TableCell>
 
                   {/* Transaction ID */}
                   <TableCell className="text-xs text-muted-foreground font-mono truncate max-w-[140px]">
-                    {row.stripePaymentIntentId}
+                    {row?.stripePaymentIntentId}
                   </TableCell>
                 </TableRow>
               ))

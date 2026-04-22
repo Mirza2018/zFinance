@@ -40,7 +40,7 @@ export const authApi = baseApi.injectEndpoints({
     }),
     userResendVerifyOTP: build.mutation<Response, any>({
       query: () => ({
-        url: `/otp/resend-email-otp`,
+        url: `/otp/resend-otp`,
         method: "PATCH",
       }),
       invalidatesTags: [tagTypes.user],

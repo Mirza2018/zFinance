@@ -119,7 +119,7 @@ const Subscription = () => {
 
     try {
       if (editPlan) {
-        await updateSubscription({ id: editPlan._id, data: payload }).unwrap();
+        await updateSubscription({ id: editPlan?._id, data: payload }).unwrap();
         toast.success("Subscription updated successfully");
       } else {
         await addSubscription(payload).unwrap();
@@ -152,20 +152,20 @@ const Subscription = () => {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {plans.map((plan) => {
-            const period = getPeriod(plan._id);
+            const period = getPeriod(plan?._id);
             const displayPrice =
-              period === "monthly" ? plan.monthlyPrice : plan.annualPrice;
+              period === "monthly" ? plan?.monthlyPrice : plan?.annualPrice;
             const periodLabel = period === "monthly" ? "1 Month" : "12 Months";
 
             return (
               <div
-                key={plan._id}
+                key={plan?._id}
                 className="bg-card border border-border rounded-xl p-6 relative flex flex-col"
               >
                 {/* Card header */}
                 <div className="flex items-center justify-between mb-4">
                   <h2 className="text-xl font-bold text-foreground capitalize flex-1 text-center">
-                    {plan.planName} Plan
+                    {plan?.planName} Plan
                   </h2>
                   {/* <button
                     onClick={() => openEdit(plan)}
@@ -196,7 +196,7 @@ const Subscription = () => {
                         onClick={() =>
                           setPricePeriod((prev) => ({
                             ...prev,
-                            [plan._id]: "monthly",
+                            [plan?._id]: "monthly",
                           }))
                         }
                         className={`w-full text-left px-3 py-1.5 rounded text-sm hover:bg-muted ${
@@ -209,7 +209,7 @@ const Subscription = () => {
                         onClick={() =>
                           setPricePeriod((prev) => ({
                             ...prev,
-                            [plan._id]: "annual",
+                            [plan?._id]: "annual",
                           }))
                         }
                         className={`w-full text-left px-3 py-1.5 rounded text-sm hover:bg-muted ${
@@ -224,7 +224,7 @@ const Subscription = () => {
 
                 {/* Features */}
                 <div className="space-y-3 mb-6 flex-1">
-                  {plan.features.map((f, i) => (
+                  {plan?.features.map((f, i) => (
                     <div key={i} className="flex items-start gap-2">
                       <CheckCircle2
                         size={20}

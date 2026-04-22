@@ -8,6 +8,7 @@ import {
   PlusCircle,
   Trash2,
   ChevronDown,
+  Filter,
 } from "lucide-react";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { Button } from "@/components/ui/button";
@@ -134,12 +135,28 @@ const buildFormData = (
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export default function ManageLessons() {
+  const [topicFilter, setTopicFilter] = useState<string | null>(null);
+  const [open, setOpen] = useState(false);
   // ── API hooks ──────────────────────────────────────────────────────────────
   const { data: topicsRes, isLoading: topicsLoading } = useGetAllTopicsQuery(
     {},
   );
+
+  function cleanQueryParams(obj: Record<string, any>): Record<string, any> {
+    return Object.fromEntries(
+      Object.entries(obj).filter(([, value]) => value != null && value !== ""),
+    );
+  }
+
+  const params = {
+    // page: currentPage,
+    // limit: rowsPerPage,
+    // ...(searchQuery && { searchTerm: searchQuery }),
+    // ...(selectedStatus !== "all" && { status: selectedStatus }),
+    ...(topicFilter !== "all" && { topicId: topicFilter }),
+  };
   const { data: lessonsRes, isLoading: lessonsLoading } = useGetAllLessonsQuery(
-    {},
+    cleanQueryParams(params),
   );
   const [addLessons, { isLoading: isAdding }] = useAddLessonsMutation();
   const [updateLessons, { isLoading: isUpdating }] = useUpdateLessonsMutation();
@@ -149,7 +166,7 @@ export default function ManageLessons() {
   const lessons: LessonFromApi[] = lessonsRes?.data ?? [];
 
   // ── UI state ───────────────────────────────────────────────────────────────
-  const [topicFilter, setTopicFilter] = useState<string | null>(null);
+
   const [addOpen, setAddOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [viewOpen, setViewOpen] = useState(false);
@@ -206,22 +223,22 @@ export default function ManageLessons() {
     setFormPlan(lesson.plan);
     setFormTitle(lesson.title);
     setSections(
-      lesson.sections.length > 0
-        ? lesson.sections.map((s, i) => ({ id: i + 1, content: s }))
+      lesson?.sections.length > 0
+        ? lesson?.sections.map((s, i) => ({ id: i + 1, content: s }))
         : [emptySection(1)],
     );
     setFaqs(
-      lesson.faqs.length > 0
-        ? lesson.faqs.map((f, i) => ({
+      lesson?.faqs.length > 0
+        ? lesson?.faqs.map((f, i) => ({
             id: i + 1,
             title: f.title,
             description: f.description,
           }))
         : [emptyFaq(1)],
     );
-    setShowExtraFaqs(lesson.faqs.length > 1);
-    setVideoTitle(lesson.videoTitle ?? "");
-    setVideoDescription(lesson.videoDescription ?? "");
+    setShowExtraFaqs(lesson?.faqs.length > 1);
+    setVideoTitle(lesson?.videoTitle ?? "");
+    setVideoDescription(lesson?.videoDescription ?? "");
     setVideoFile(null);
     setVideoFileName("");
     setEditOpen(true);
@@ -352,7 +369,7 @@ export default function ManageLessons() {
           <Popover>
             <PopoverTrigger asChild>
               <button className="flex items-center gap-1 text-sm font-medium text-foreground">
-                {topics.find((t) => t._id === formTopicId)?.title ??
+                {topics?.find((t) =>t?._id === formTopicId)?.title ??
                   "Select Topic"}
                 <ChevronDown size={14} />
               </button>
@@ -363,15 +380,15 @@ export default function ManageLessons() {
                   Loading…
                 </p>
               ) : (
-                topics.map((t) => (
+                topics?.map((t) => (
                   <button
-                    key={t._id}
-                    onClick={() => setFormTopicId(t._id)}
+                    key={t?._id}
+                    onClick={() => setFormTopicId(t?._id)}
                     className={`block w-full text-left px-3 py-1.5 text-sm rounded hover:bg-muted whitespace-nowrap ${
-                      formTopicId === t._id ? "bg-muted font-medium" : ""
+                      formTopicId ===t?._id ? "bg-muted font-medium" : ""
                     }`}
                   >
-                    {t.title}
+                    {t?.title}
                   </button>
                 ))
               )}
@@ -485,7 +502,7 @@ export default function ManageLessons() {
               const actualIdx = qi + 1;
               return (
                 <div
-                  key={faq.id}
+                  key={faq?.id}
                   className="border-l-2 border-primary/20 pl-4 space-y-2"
                 >
                   <div className="flex items-center justify-between">
@@ -501,7 +518,7 @@ export default function ManageLessons() {
                   </div>
                   <Input
                     placeholder="FAQ Question"
-                    value={faq.title}
+                    value={faq?.title}
                     onChange={(e) =>
                       updateFaq(actualIdx, "title", e.target.value)
                     }
@@ -509,7 +526,7 @@ export default function ManageLessons() {
                   />
                   <Textarea
                     placeholder="FAQ Answer"
-                    value={faq.description}
+                    value={faq?.description}
                     onChange={(e) =>
                       updateFaq(actualIdx, "description", e.target.value)
                     }
@@ -610,43 +627,43 @@ export default function ManageLessons() {
           <h1 className="text-2xl font-bold text-foreground">Manage Lessons</h1>
 
           {/* Topic filter */}
-          <Popover>
+          <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger asChild>
-              <button className="text-muted-foreground hover:text-foreground transition-colors">
-                <svg
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
-                </svg>
+              <button
+                onClick={() => setOpen(true)}
+                className="p-1.5 hover:bg-muted rounded-lg transition-colors"
+              >
+                <Filter size={18} className="text-muted-foreground" />
               </button>
             </PopoverTrigger>
-            <PopoverContent className="w-48 p-2" align="start">
+
+            <PopoverContent className="w-56 p-2" align="start">
               <button
-                onClick={() => setTopicFilter(null)}
-                className={`block w-full text-left px-3 py-1.5 text-sm rounded ${
+                onClick={() => {
+                  setTopicFilter(null);
+                  setOpen(false); // 👈 close popover
+                }}
+                className={`w-full text-left px-3 py-1.5 rounded text-sm ${
                   !topicFilter ? "bg-muted font-medium" : "hover:bg-muted"
                 }`}
               >
-                All
+                All Topics
               </button>
-              {topics.map((t) => (
+
+              {topics?.map((t) => (
                 <button
-                  key={t._id}
-                  onClick={() => setTopicFilter(t._id)}
-                  className={`block w-full text-left px-3 py-1.5 text-sm rounded whitespace-nowrap ${
-                    topicFilter === t._id
+                  key={t?._id}
+                  onClick={() => {
+                    setTopicFilter(t?._id);
+                    setOpen(false); // 👈 close popover
+                  }}
+                  className={`w-full text-left px-3 py-1.5 rounded text-sm truncate ${
+                    topicFilter ===t?._id
                       ? "bg-muted font-medium"
                       : "hover:bg-muted"
                   }`}
                 >
-                  {t.title}
+                  {t?.title}
                 </button>
               ))}
             </PopoverContent>
@@ -693,20 +710,20 @@ export default function ManageLessons() {
               </TableRow>
             ) : (
               filtered.map((lesson) => (
-                <TableRow key={lesson._id}>
+                <TableRow key={lesson?._id}>
                   <TableCell className="text-muted-foreground">
-                    #{lesson.orderNumber}
+                    #{lesson?.orderNumber}
                   </TableCell>
                   <TableCell className="font-medium">
-                    {lesson.topicId.title}
+                    {lesson?.topicId.title}
                   </TableCell>
                   <TableCell>
-                    <Badge variant={planBadgeVariant(lesson.plan)}>
-                      {capitalize(lesson.plan)}
+                    <Badge variant={planBadgeVariant(lesson?.plan)}>
+                      {capitalize(lesson?.plan)}
                     </Badge>
                   </TableCell>
-                  <TableCell>{lesson.title}</TableCell>
-                  <TableCell>{lesson.sections.length} Section(s)</TableCell>
+                  <TableCell>{lesson?.title}</TableCell>
+                  <TableCell>{lesson?.sections?.length} Section(s)</TableCell>
                   <TableCell>
                     <Button
                       size="sm"
@@ -729,7 +746,7 @@ export default function ManageLessons() {
                         </DropdownMenuItem>
                         <DropdownMenuItem
                           className="text-destructive"
-                          onClick={() => handleDelete(lesson._id)}
+                          onClick={() => handleDelete(lesson?._id)}
                         >
                           Delete
                         </DropdownMenuItem>
@@ -816,9 +833,9 @@ export default function ManageLessons() {
                         key={i}
                         className="border border-border rounded-lg p-3"
                       >
-                        <p className="text-sm font-medium">{faq.title}</p>
+                        <p className="text-sm font-medium">{faq?.title}</p>
                         <p className="text-sm text-muted-foreground mt-1">
-                          {faq.description}
+                          {faq?.description}
                         </p>
                       </div>
                     ))}
