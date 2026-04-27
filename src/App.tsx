@@ -30,8 +30,7 @@ const queryClient = new QueryClient();
 const App = () => {
   return (
     <Providers>
-      {" "}
-      {/* ← Redux + Persist Provider */}
+    
       <QueryClientProvider client={queryClient}>
         <Toaster richColors position={"top-center"} />
         <BrowserRouter>

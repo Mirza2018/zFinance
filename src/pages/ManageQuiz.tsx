@@ -447,7 +447,7 @@ const ManageQuiz = () => {
           {/* Right Feedback */}
           <div>
             <Label className="text-xs text-muted-foreground">
-              Correct Feedback
+              Why this answer?
             </Label>
             <Textarea
               value={q.rightFeedback}
@@ -462,7 +462,7 @@ const ManageQuiz = () => {
           {/* Wrong Feedback */}
           <div>
             <Label className="text-xs text-muted-foreground">
-              Wrong Feedback
+              Why this wrong answer?
             </Label>
             <Textarea
               value={q.wrongFeedback}
@@ -475,7 +475,7 @@ const ManageQuiz = () => {
           </div>
 
           {/* Explanation */}
-          <div>
+          {/* <div>
             <Label className="text-xs text-muted-foreground">Explanation</Label>
             <Textarea
               value={q.explanation}
@@ -485,7 +485,7 @@ const ManageQuiz = () => {
               placeholder="Explain the correct answer…"
               className="mt-1 border border-border rounded-lg min-h-[80px] resize-y text-sm"
             />
-          </div>
+          </div> */}
         </div>
       ))}
 
@@ -755,14 +755,14 @@ const ManageQuiz = () => {
                         {q?.wrongFeedback}
                       </p>
                     </div>
-                    <div>
+                    {/* <div>
                       <p className="text-xs font-medium text-blue-500">
                         Explanation
                       </p>
                       <p className="text-sm text-muted-foreground">
                         {q?.explanation}
                       </p>
-                    </div>
+                    </div> */}
                   </div>
                 </div>
               ))}
